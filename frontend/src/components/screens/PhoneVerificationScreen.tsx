@@ -1,7 +1,14 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { ChevronLeft, Delete, SkipForward } from 'lucide-react';
+import { ChevronDown, ChevronLeft, Delete, SkipForward } from 'lucide-react';
 import { WassaaApi } from '../../services/api';
 import { UserProfile } from '../../types';
+import {
+  PHONE_COUNTRIES,
+  findPhoneCountry,
+  nationalDigits,
+  phoneLengthHint,
+  toE164,
+} from '../../data/phoneCountries';
 
 export interface PhoneVerificationScreenProps {
   onBack: () => void;
@@ -15,14 +22,19 @@ export const PhoneVerificationScreen: React.FC<PhoneVerificationScreenProps> = (
   onVerified,
   onSkip
 }) => {
-  const [phoneNumber, setPhoneNumber] = useState('8');
+  // US-first by default; the selector still exposes every supported country.
+  const [phoneCountryCode, setPhoneCountryCode] = useState('US');
+  const [phoneNumber, setPhoneNumber] = useState('');
   const [codeSent, setCodeSent] = useState(false);
   const [otp, setOtp] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [cooldown, setCooldown] = useState(45);
 
-  const e164 = phoneNumber.startsWith('0') ? `+234${phoneNumber.slice(1)}` : `+234${phoneNumber}`;
+  const phoneCountry = findPhoneCountry(phoneCountryCode);
+  const national = nationalDigits(phoneCountry, phoneNumber);
+  const e164 = toE164(phoneCountry, national);
+  const validNumber = national.length >= phoneCountry.min && national.length <= phoneCountry.max;
 
   useEffect(() => {
     if (cooldown <= 0) return;
@@ -46,7 +58,7 @@ export const PhoneVerificationScreen: React.FC<PhoneVerificationScreenProps> = (
 
   const handleKeyPress = (num: string) => {
     if (!codeSent) {
-      if (phoneNumber.length < 11) setPhoneNumber((prev) => prev + num);
+      if (phoneNumber.length < 18) setPhoneNumber((prev) => prev + num);
       return;
     }
     if (otp.length < 6) {
@@ -57,8 +69,8 @@ export const PhoneVerificationScreen: React.FC<PhoneVerificationScreenProps> = (
   };
 
   const handleSendCode = async () => {
-    if (phoneNumber.length < 10) {
-      setError('Please enter your full mobile number');
+    if (!validNumber) {
+      setError(`Enter a valid ${phoneCountry.name} number (${phoneLengthHint(phoneCountry)}).`);
       return;
     }
     setBusy(true);
@@ -92,14 +104,14 @@ export const PhoneVerificationScreen: React.FC<PhoneVerificationScreenProps> = (
       } else if (e.key === 'Backspace') {
         handleDelete();
       } else if (e.key === 'Enter') {
-        if (!codeSent && phoneNumber.length >= 10 && !busy) {
+        if (!codeSent && validNumber && !busy) {
           void handleSendCode();
         }
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [codeSent, phoneNumber, otp, busy]);
+  }, [codeSent, phoneNumber, otp, busy, phoneCountryCode]);
 
   return (
     <div className="w-full min-h-[calc(100dvh-8rem)] flex items-center justify-center py-2">
@@ -127,7 +139,7 @@ export const PhoneVerificationScreen: React.FC<PhoneVerificationScreenProps> = (
             </h1>
             <p className="font-['Plus_Jakarta_Sans',sans-serif] text-sm text-[#6B665F] mt-2 leading-relaxed">
               {codeSent
-                ? `We sent a 6-digit confirmation code to +234 ${phoneNumber}.`
+                ? `We sent a 6-digit confirmation code to +${phoneCountry.dial} ${national}.`
                 : 'Optional. A confirmed number earns a trust badge and gives us a second, private way to reach you about your account.'}
             </p>
           </div>
@@ -146,26 +158,53 @@ export const PhoneVerificationScreen: React.FC<PhoneVerificationScreenProps> = (
                 Mobile number
               </label>
               <div className="field flex items-center p-0 overflow-hidden">
-                <div className="flex items-center gap-2 px-4 border-r border-[#E8E4DC] text-[0.9375rem] font-semibold text-[#1A1816] select-none shrink-0 self-stretch">
-                  <span className="text-base leading-none">🇳🇬</span>
-                  <span className="font-['Space_Mono',monospace]">+234</span>
-                </div>
+                <label
+                  className="relative flex items-center gap-1.5 px-3 sm:px-4 border-r border-[#E8E4DC] text-[0.9375rem] font-semibold text-[#1A1816] select-none shrink-0 self-stretch cursor-pointer focus-within:ring-2 focus-within:ring-[#B85A3C]/20"
+                  title="Change country calling code"
+                >
+                  <span className="text-base leading-none" aria-hidden>{phoneCountry.flag}</span>
+                  <span className="font-['Space_Mono',monospace]">+{phoneCountry.dial}</span>
+                  <ChevronDown className="w-3.5 h-3.5 text-[#9C958D]" aria-hidden />
+                  <select
+                    value={phoneCountryCode}
+                    onChange={(e) => {
+                      setPhoneCountryCode(e.target.value);
+                      setError(null);
+                    }}
+                    aria-label="Country calling code"
+                    className="absolute inset-0 h-full w-full cursor-pointer appearance-none opacity-0"
+                  >
+                    {PHONE_COUNTRIES.map((country) => (
+                      <option key={country.code} value={country.code}>
+                        {country.flag} {country.name} (+{country.dial})
+                      </option>
+                    ))}
+                  </select>
+                </label>
                 <input
                   type="tel"
+                  inputMode="numeric"
+                  autoComplete="tel-national"
+                  enterKeyHint="send"
+                  aria-label={`${phoneCountry.name} mobile number`}
                   value={phoneNumber}
                   onChange={(e) => {
-                    const cleaned = e.target.value.replace(/\D/g, '');
-                    if (cleaned.length <= 11) setPhoneNumber(cleaned);
+                    setPhoneNumber(e.target.value.replace(/\D/g, '').slice(0, 18));
+                    if (error) setError(null);
                   }}
-                  placeholder="801 234 5678"
+                  onBlur={() => setPhoneNumber(national)}
+                  placeholder={phoneCountry.placeholder}
                   className="flex-1 min-w-0 px-4 bg-transparent font-semibold outline-none border-0 tracking-wider font-['Space_Mono',monospace]"
                 />
               </div>
+              <p className="text-xs text-[#9C958D] -mt-2">
+                {phoneCountry.name} · {phoneLengthHint(phoneCountry)} · the dropdown switches country.
+              </p>
 
               <button
                 type="button"
                 onClick={handleSendCode}
-                disabled={busy || phoneNumber.length < 10}
+                disabled={busy || !validNumber}
                 className="btn btn-primary btn-block"
               >
                 {busy ? 'Sending code…' : 'Send code'}

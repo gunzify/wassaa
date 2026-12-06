@@ -1338,7 +1338,7 @@ export const SettingsPrivacyScreen: React.FC<SettingsPrivacyScreenProps> = ({
                   type="text"
                   value={companyInput}
                   onChange={(e) => setCompanyInput(e.target.value)}
-                    placeholder="e.g. Lagos Island General Hospital, Tech Firm, Studio"
+                    placeholder="e.g. Mount Sinai, a tech firm, a studio"
                     className="w-full px-3.5 py-2.5 rounded-xl border border-[#E8E4DC] text-xs focus:outline-none focus:ring-1 focus:ring-[#B85A3C]"
                   />
                 </div>
@@ -1401,7 +1401,7 @@ export const SettingsPrivacyScreen: React.FC<SettingsPrivacyScreenProps> = ({
                   type="text"
                   value={almaMaterInput}
                   onChange={(e) => setAlmaMaterInput(e.target.value)}
-                  placeholder="e.g. University of Lagos (UNILAG), UI, ABU"
+                  placeholder="e.g. NYU, UT Austin, UCLA"
                   className="w-full px-3.5 py-2.5 rounded-xl border border-[#E8E4DC] text-xs focus:outline-none focus:ring-1 focus:ring-[#B85A3C]"
                 />
               </div>
@@ -1415,7 +1415,7 @@ export const SettingsPrivacyScreen: React.FC<SettingsPrivacyScreenProps> = ({
                     type="text"
                     value={cityInput}
                     onChange={(e) => setCityInput(e.target.value)}
-                    placeholder="e.g. Lagos, Abuja"
+                    placeholder="e.g. New York, Austin"
                     className="w-full px-3.5 py-2.5 rounded-xl border border-[#E8E4DC] text-xs focus:outline-none focus:ring-1 focus:ring-[#B85A3C]"
                   />
                 </div>
@@ -1427,7 +1427,7 @@ export const SettingsPrivacyScreen: React.FC<SettingsPrivacyScreenProps> = ({
                     type="text"
                     value={stateInput}
                     onChange={(e) => setStateInput(e.target.value)}
-                    placeholder="e.g. Lagos, FCT"
+                    placeholder="e.g. New York, Texas"
                     className="w-full px-3.5 py-2.5 rounded-xl border border-[#E8E4DC] text-xs focus:outline-none focus:ring-1 focus:ring-[#B85A3C]"
                   />
                 </div>
@@ -1441,7 +1441,7 @@ export const SettingsPrivacyScreen: React.FC<SettingsPrivacyScreenProps> = ({
                   type="text"
                   value={neighborhoodInput}
                   onChange={(e) => setNeighborhoodInput(e.target.value)}
-                  placeholder="e.g. Lekki Phase 1, Maitama, Ikeja GRA, Yaba"
+                  placeholder="e.g. Brooklyn, Austin, Chicago"
                   className="w-full px-3.5 py-2.5 rounded-xl border border-[#E8E4DC] text-xs focus:outline-none focus:ring-1 focus:ring-[#B85A3C]"
                 />
               </div>

@@ -237,7 +237,16 @@ export const OTHER_COUNTRY: CountryOption = {
   paramilitary: ['Paramilitary'],
 };
 
-export const COUNTRY_OPTIONS: CountryOption[] = [...COUNTRIES, OTHER_COUNTRY];
+/**
+ * Selector order, not catalogue order: the United States leads so the default
+ * +1 choice is also the first thing a member sees. Everything else (including
+ * Nigeria) follows alphabetically, and `Other country` closes the list.
+ */
+export const COUNTRY_OPTIONS: CountryOption[] = [
+  ...COUNTRIES.filter((country) => country.code === 'US'),
+  ...COUNTRIES.filter((country) => country.code !== 'US').sort((a, b) => a.name.localeCompare(b.name)),
+  OTHER_COUNTRY,
+];
 
 export function findCountry(code: string | undefined | null): CountryOption {
   return COUNTRIES.find((c) => c.code === (code || '').toUpperCase()) || OTHER_COUNTRY;

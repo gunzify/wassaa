@@ -115,8 +115,8 @@ Current shell screens and flows:
 |---|---|
 | `SplashScreen` | Brand introduction; create account / login entry. |
 | `SignUpScreen` | Entry for email auth and Google Identity Services. Either path confirms the account; no phone number is required. |
-| `EmailVerificationScreen` | Email entry, six-digit code request/entry, resend cooldown, and Supabase `verify` with `type: 'email'`. Also covers sign-in for existing accounts. |
-| `PhoneVerificationScreen` | Optional, skippable. Nigeria `+234` phone input, OTP request, six-digit keypad/entry, resend cooldown, and verification through Supabase phone-change semantics. Reached from Settings (trust & privacy), returns there. |
+| `EmailVerificationScreen` | Email entry, six-digit code fallback, resend cooldown, and Supabase `verify` with `type: 'email'`. The primary sign-up flow is email + password followed by the Supabase confirmation link; the legacy OTP helpers remain for fallback. |
+| `PhoneVerificationScreen` | Optional, skippable. US-first 18-country picker (`phoneCountries.ts`, `+1` default), national or pasted-international input normalised to E.164, OTP request, six-digit keypad/entry, resend cooldown, and verification through Supabase phone-change semantics. Reached from Settings (trust & privacy) and onboarding, returns to the caller. |
 | `ProfessionSelectionScreen` | Search/select a profession category; uniformed categories proceed to service selection. |
 | `ServiceSelectionScreen` | Select a uniformed-service branch; this is self-reported data. |
 | `ProfileSetupScreen` | Initial profile details and photo setup before the identity review screen. |
@@ -1251,3 +1251,46 @@ handing over the moderation surface.
 - **Deploy order:** migration `20261118000000_moderators.sql` first (the API now
   writes `actor_user_id` and calls the new RPCs), then the Edge function.
   Verify with `node scripts/moderator-smoke.mjs`.
+
+## 2026-12-06 - US-first onboarding and mobile console pass
+
+- **Phone step is no longer Nigeria-only.** New `frontend/src/data/phoneCountries.ts`
+  derives the picker from the existing 18-country catalogue and adds dial codes,
+  flags, national-number lengths and trunk-zero rules. The United States is first
+  and the default (`+1`); Nigeria, the UK, Canada, the EU, Brazil, South Africa,
+  Kenya, Ghana and the rest stay selectable. `PhoneVerificationScreen.tsx` accepts
+  local (`0803...`, `07700...`) or pasted international (`+1 ...`, `+234 ...`)
+  input, normalises to E.164, shows the selected country/length hint, and uses a
+  transparent native `<select>` overlay so the OS picker opens on tap. The OTP
+  screen now names the real country and number instead of hardcoded `+234`.
+- **Onboarding copy is US-first.** Residence defaults to `US`; `COUNTRY_OPTIONS`
+  puts the United States first and sorts the rest alphabetically (`Other country`
+  last). Name placeholders are `Emily` / `Johnson`, with `given-name` /
+  `family-name` autocomplete. City hints are country-aware (US, NG, GB, CA, AU),
+  the school placeholder is `NYU, UT Austin, UCLA`, and the Settings edit-profile
+  placeholders were aligned. Two user-visible mojibake strings in the onboarding
+  prompt/age-range copy were fixed.
+- **Admin console is phone-native.** At <=720px: 2-column overview; a collapsible
+  Search & filters panel (open on desktop, closed after Apply on a phone); compact
+  horizontal persona cards (cover + body) with a 2-column action grid and 44px
+  buttons; 2-column action grids in verification/report/thread/staff cards; the
+  staff add form stacks full width; full-screen sheets with sticky header and
+  footer, 16px inputs (no iOS zoom), stacked field rows on <=400px, 108px labels
+  above; a dedicated `sheet-chat` mode with a scrolling conversation and a
+  bottom composer; safe-area padding; scroll lock, Escape-to-close, active-tab
+  auto-reveal, and a responsive Google sign-in width. Desktop layout is unchanged.
+- **Verified:** `npm --prefix frontend run typecheck` and `vite build` pass;
+  `node --check frontend/public/admin/app.js` passes. A 390px iframe run measured
+  no horizontal overflow, 44px card actions, 2-column filters, full-width staff
+  inputs, a sheet footer at the viewport bottom, and a chat composer at the
+  bottom with a scrolling conversation. Phone helpers were bundle-tested for US
+  +1 paste, NG 0-prefix, NG +234 and GB 0-prefix normalisation.
+- **Deployed 2026-12-06:** Vercel production alias `https://wassaa.vercel.app`.
+  The live `/admin/index.html` and `/admin/app.js` match the workspace (modulo
+  CRLF), the landing bundle contains the phone-country module and the US
+  placeholders, and `/admin/` returns 200. `frontend/public/robots.txt` now
+  serves a valid file and disallows `/admin/`. Full audit and prioritised
+  roadmap: [`docs/AUDIT-2026-12-06.md`](docs/AUDIT-2026-12-06.md).
+- **Not changed:** the hosted SMS provider still has to deliver non-Nigerian
+  numbers; email/Google remain the primary identity path. The 65-persona
+  curated deck still has 9 face-blocked picks awaiting licensed photos.

@@ -64,6 +64,7 @@
   // ---------- overlay sheets (context review, editors, thread takeover) ----------
   function openSheet(title, bodyHtml) {
     var root = $('#overlay-root');
+    document.body.classList.add('sheet-open');
     root.innerHTML =
       '<div class="overlay" data-overlay>' +
         '<div class="sheet" role="dialog" aria-modal="true" aria-label="' + esc(title) + '">' +
@@ -74,10 +75,15 @@
       '</div>';
     root.querySelector('[data-close-sheet]').addEventListener('click', closeSheet);
     root.querySelector('[data-overlay]').addEventListener('click', function (e) { if (e.target === e.currentTarget) closeSheet(); });
+    var closeBtn = root.querySelector('[data-close-sheet]');
+    if (closeBtn && closeBtn.focus) closeBtn.focus({ preventScroll: true });
     return root.querySelector('.sheet');
   }
 
-  function closeSheet() { $('#overlay-root').replaceChildren(); }
+  function closeSheet() {
+    document.body.classList.remove('sheet-open');
+    $('#overlay-root').replaceChildren();
+  }
 
   // ---------- gate ----------
   function unlock() {
@@ -144,7 +150,12 @@
       var digest = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(nonce)));
       var hashed = Array.from(digest).map(function (value) { return value.toString(16).padStart(2, '0'); }).join('');
       window.google.accounts.id.initialize({ client_id: config.googleClientId, nonce: hashed, use_fedcm_for_prompt: true, callback: function (response) { onGoogleCredential(response, nonce); } });
-      window.google.accounts.id.renderButton($('#google-admin-button'), { theme: 'outline', size: 'large', shape: 'pill', text: 'continue_with', width: 300 });
+      // Google renders a fixed-width iframe. Measure the card so the button
+      // never overflows a 320px phone, and keep 300px on desktop.
+      var card = document.querySelector('.gate-card');
+      var available = card ? card.clientWidth - 56 : 300;
+      var buttonWidth = Math.min(300, Math.max(200, available));
+      window.google.accounts.id.renderButton($('#google-admin-button'), { theme: 'outline', size: 'large', shape: 'pill', text: 'continue_with', width: buttonWidth });
     }).catch(function (error) { $('#gate-error').textContent = error.message; });
   }
 
@@ -164,13 +175,22 @@
   });
 
   $('#lock').addEventListener('click', lock);
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeSheet(); });
 
   // ---------- tabs ----------
+  // The phone tab strip scrolls horizontally; keep the active tab in view.
+  function revealTab(name) {
+    if (window.innerWidth > 720) return;
+    var tab = document.querySelector('.tab[data-tab="' + name + '"]');
+    if (tab && tab.scrollIntoView) tab.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
+  }
+
   document.querySelectorAll('.tab').forEach(function (tab) {
     tab.addEventListener('click', function () {
       var name = tab.getAttribute('data-tab');
       state.tab = name;
       document.querySelectorAll('.tab').forEach(function (t) { t.classList.toggle('active', t === tab); });
+      revealTab(name);
       TABS.forEach(function (panel) { $('#panel-' + panel).classList.toggle('hidden', panel !== name); });
       if (name === 'audit') loadAudit();
       if (name === 'appeals') loadAppeals();
@@ -185,14 +205,28 @@
   $('#appeals-filter').addEventListener('change', loadAppeals);
   $('#threads-filter').addEventListener('change', loadThreads);
   $('#threads-paid').addEventListener('change', loadThreads);
-  $('#npc-search-btn').addEventListener('click', function () { loadNpcs(true); });
-  $('#npc-search').addEventListener('keydown', function (e) { if (e.key === 'Enter') loadNpcs(true); });
+  // The filter panel is a <details> on phones. Desktop keeps it open; after
+  // Apply on a phone it folds away so the results are immediately visible.
+  function syncNpcFilters() {
+    var filters = $('#npc-filters');
+    if (filters && window.innerWidth > 720) filters.open = true;
+  }
+  function closeNpcFilters() {
+    var filters = $('#npc-filters');
+    if (filters && window.innerWidth <= 720) filters.open = false;
+  }
+  syncNpcFilters();
+  window.addEventListener('resize', syncNpcFilters);
+
+  $('#npc-search-btn').addEventListener('click', function () { loadNpcs(true); closeNpcFilters(); });
+  $('#npc-search').addEventListener('keydown', function (e) { if (e.key === 'Enter') { loadNpcs(true); closeNpcFilters(); } });
   ['#npc-country', '#npc-class', '#npc-service', '#npc-gender', '#npc-active', '#npc-curated', '#npc-assigned'].forEach(function (sel) {
     $(sel).addEventListener('change', function () { loadNpcs(true); });
   });
   $('#npc-clear').addEventListener('click', function () {
     ['#npc-search', '#npc-country', '#npc-class', '#npc-service', '#npc-gender', '#npc-active', '#npc-curated', '#npc-assigned'].forEach(function (sel) { $(sel).value = ''; });
     loadNpcs(true);
+    closeNpcFilters();
   });
   $('#npc-more').addEventListener('click', function () { loadNpcs(false); });
   var staffAdd = $('#staff-add');
@@ -246,6 +280,7 @@
         var panel = $('#panel-' + n);
         if (panel) panel.classList.toggle('hidden', n !== state.tab);
       });
+      revealTab(state.tab);
     }
     var npcLabel = $('#npc-assigned');
     if (npcLabel) npcLabel.classList.toggle('hidden', !admin);
@@ -419,7 +454,9 @@
       state.npcTotal = json.total || rows.length;
       state.npcOffset = offset + rows.length;
       state.npcs = reset ? rows : state.npcs.concat(rows);
-      $('#npc-count').textContent = state.npcs.length + ' of ' + state.npcTotal + ' personas';
+      document.querySelectorAll('.npc-count').forEach(function (el) {
+        el.textContent = state.npcs.length + ' of ' + state.npcTotal + ' personas';
+      });
       $('#npc-more').classList.toggle('hidden', state.npcOffset >= state.npcTotal);
       renderNpcs(box);
     }).catch(function (err) {
@@ -579,8 +616,8 @@
               (t.takenOverBy ? '<br />operated by ' + esc(t.takenOverBy) : '') +
               (t.purchasedAt ? '<br />paid ' + esc(fmtDate(t.purchasedAt)) : '') + '</div>' +
           '</div>' +
-          (t.lastMessage && t.lastMessage.text ? '<p class="muted" style="margin:0 18px 8px;font-size:12px">' + esc(t.lastMessage.text.slice(0, 160)) + (t.lastMessage.sentByName ? ' — ' + esc(t.lastMessage.sentByName) : '') + '</p>' : '') +
-          (t.escalationNote ? '<p class="muted" style="margin:0 18px 8px;font-size:12px">Escalated: ' + esc(t.escalationNote) + '</p>' : '') +
+          (t.lastMessage && t.lastMessage.text ? '<p class="muted thread-preview">' + esc(t.lastMessage.text.slice(0, 160)) + (t.lastMessage.sentByName ? ' — ' + esc(t.lastMessage.sentByName) : '') + '</p>' : '') +
+          (t.escalationNote ? '<p class="muted thread-preview">Escalated: ' + esc(t.escalationNote) + '</p>' : '') +
           '<div class="decision">' +
             '<button class="btn" data-action="open-thread" type="button">Open conversation</button>' +
             (t.claimLive && !mine
@@ -990,9 +1027,12 @@
     var sheet = openSheet('Conversation',
       '<div id="thread-claim" class="muted" style="padding:10px 18px 0;font-size:12px">Loading…</div>' +
       '<div class="conv" id="thread-body"><div class="muted">Loading…</div></div>' +
+      '<div class="decision" id="thread-actions"></div>' +
       '<div class="composer"><input id="thread-input" type="text" maxlength="4000" placeholder="Reply as this persona…" />' +
-      '<button class="btn" id="thread-send" type="button">Send</button></div>' +
-      '<div class="decision" id="thread-actions"></div>');
+      '<button class="btn" id="thread-send" type="button">Send</button></div>');
+    // On a phone this is a full-height chat: header, scrolling conversation,
+    // actions, then a composer that stays at the bottom.
+    sheet.classList.add('sheet-chat');
     var current = null;
 
     var paint = function (claim) {
@@ -1096,7 +1136,7 @@
     var photos = (n.photos || []).slice();
     var photosChanged = false;
     var field = function (key, label, value, placeholder) {
-      return '<div class="decision" style="padding:8px 18px"><span style="flex:0 0 120px;font-size:12px" class="muted">' + label + '</span>' +
+      return '<div class="decision frow" style="padding:8px 18px"><span style="flex:0 0 120px;font-size:12px" class="muted">' + label + '</span>' +
         '<input type="text" id="npc-' + key + '" value="' + esc(value || '') + '" placeholder="' + esc(placeholder || '') + '" /></div>';
     };
     var section = function (title, hint) {
@@ -1104,13 +1144,13 @@
         (hint ? '<p class="muted" style="font-size:11px;margin:3px 0 0">' + esc(hint) + '</p>' : '') + '</div>';
     };
     var selectField = function (key, label, value, options) {
-      return '<div class="decision" style="padding:8px 18px"><span style="flex:0 0 120px;font-size:12px" class="muted">' + label + '</span>' +
+      return '<div class="decision frow" style="padding:8px 18px"><span style="flex:0 0 120px;font-size:12px" class="muted">' + label + '</span>' +
         '<select id="npc-' + key + '" style="flex:1;min-width:0">' + options.map(function (o) {
           return '<option value="' + esc(o[0]) + '"' + (String(value || '') === o[0] ? ' selected' : '') + '>' + esc(o[1]) + '</option>';
         }).join('') + '</select></div>';
     };
     var areaField = function (key, label, value, placeholder) {
-      return '<div class="decision" style="padding:8px 18px;align-items:flex-start"><span style="flex:0 0 120px;font-size:12px;padding-top:8px" class="muted">' + label + '</span>' +
+      return '<div class="decision frow" style="padding:8px 18px;align-items:flex-start"><span style="flex:0 0 120px;font-size:12px;padding-top:8px" class="muted">' + label + '</span>' +
         '<textarea id="npc-' + key + '" rows="3" placeholder="' + esc(placeholder || '') + '" style="flex:1;min-width:0">' + esc(value || '') + '</textarea></div>';
     };
 
@@ -1130,7 +1170,7 @@
     // it; moderators can use it on the personas assigned to them.
     var sourceUrl = String((n.persona || {}).photoSourceUrl || '');
     var sourceBlock =
-      '<div class="decision" style="padding:8px 18px;align-items:flex-start">' +
+      '<div class="decision frow" style="padding:8px 18px;align-items:flex-start">' +
         '<span style="flex:0 0 120px;font-size:12px;padding-top:8px" class="muted">Photo source</span>' +
         '<div style="flex:1;min-width:0">' +
           '<input type="url" id="npc-photo-source" value="' + esc(sourceUrl) + '" maxlength="500" placeholder="https://… folder, drive or gallery for this face" />' +
@@ -1143,7 +1183,7 @@
       '</div>';
 
     var nameBlock =
-      '<div class="decision" style="padding:8px 18px;align-items:flex-start">' +
+      '<div class="decision frow" style="padding:8px 18px;align-items:flex-start">' +
         '<span style="flex:0 0 120px;font-size:12px;padding-top:8px" class="muted">Name</span>' +
         '<div style="flex:1;min-width:0">' +
           '<input type="text" id="npc-name" value="' + esc(n.name || '') + '" maxlength="60" placeholder="First Last" />' +
@@ -1158,7 +1198,7 @@
     for (var pi = 0; pi < 3; pi++) {
       var pr = existingPrompts[pi] || {};
       promptRows +=
-        '<div class="decision" style="padding:6px 18px;gap:8px;align-items:flex-start">' +
+        '<div class="decision frow" style="padding:6px 18px;gap:8px;align-items:flex-start">' +
           '<span style="flex:0 0 120px;font-size:12px;padding-top:8px" class="muted">Prompt ' + (pi + 1) + '</span>' +
           '<div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:6px">' +
             '<input type="text" id="npc-prompt-q-' + pi + '" value="' + esc(pr.question || '') + '" maxlength="60" placeholder="Question — e.g. A perfect weekend" />' +
@@ -1189,11 +1229,11 @@
       field('skill', 'Trade / skill', n.skill, 'Nursing / Medical') +
       field('dutyStation', 'Duty station', n.dutyStation, 'Optional') +
       field('educationLevel', 'Education', n.educationLevel, 'e.g. BSc, HND, SSCE') +
-      field('almaMater', 'School / academy', n.almaMater, 'e.g. NDA, UNILAG, ABU Zaria') +
+      field('almaMater', 'School / academy', n.almaMater, 'e.g. NYU, UT Austin, UCLA') +
       section('Profile', '') +
       field('city', 'City', n.city) +
       field('state', 'State', n.state) +
-      '<div class="decision" style="padding:8px 18px"><span style="flex:0 0 120px;font-size:12px" class="muted">Interests</span>' +
+      '<div class="decision frow" style="padding:8px 18px"><span style="flex:0 0 120px;font-size:12px" class="muted">Interests</span>' +
         '<input type="text" id="npc-interests" value="' + esc((n.interests || []).join(', ')) + '" placeholder="Comma separated" /></div>' +
       areaField('bio', 'Biography', n.bio, 'What they say in their own words') +
       selectField('datingGoal', 'Looking for', n.datingGoal, NPC_GOALS) +
@@ -1228,7 +1268,7 @@
               ? '<span class="muted" style="font-size:12px">Photo quarantined: ' + esc(n.quarantineReason || 'reads as generated') + '. Upload a replacement — an admin releases it.</span>'
               : '') +
           '</div>') +
-      '<div class="decision" style="padding:12px 18px"><button class="btn primary" id="npc-save" type="button" style="margin-top:0">Save persona</button></div>');
+      '<div class="decision sheet-footer" style="padding:12px 18px"><button class="btn primary" id="npc-save" type="button" style="margin-top:0">Save persona</button></div>');
 
     var renderPhotos = function () {
       var row = sheet.querySelector('#npc-edit-photos');

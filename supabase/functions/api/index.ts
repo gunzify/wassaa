@@ -25,8 +25,8 @@ const FREE_PLAN = { id: 'free', name: 'Free', tagline: 'Meet the community', pri
 // thread. A cold thread — you have messaged them, they have not liked you
 // back yet — doubles every outgoing message; once they like back, pricing
 // drops to normal automatically (computed on send). 20 free right-swipes a
-// day, then 1 credit per extra swipe. Super Like stays 3 credits, see-who-
-// liked-you stays 15.
+// day, then 1 credit per extra swipe. See-who-liked-you stays 15; Boost is
+// 100 credits for one hour. Super Like is no longer a product surface.
 const PRICING = {
   text: 5,
   photo: 10,

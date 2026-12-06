@@ -71,6 +71,16 @@ const DATING_PROMPTS = [
   'The key to my heart is\u2026',
 ];
 
+// A local example reads better than a generic one. The US is the default
+// market, so the fallback examples are American rather than Nigerian.
+const CITY_HINTS: Record<string, string> = {
+  US: 'e.g. Brooklyn, Austin, Chicago',
+  NG: 'e.g. Lekki, Wuse II, GRA',
+  GB: 'e.g. Shoreditch, Manchester, Leeds',
+  CA: 'e.g. Downtown Toronto, Kitsilano',
+  AU: 'e.g. Bondi, Fitzroy, Surry Hills',
+};
+
 const INTERESTS = [
   'Fitness', 'Travel', 'Cooking', 'Music', 'Movies', 'Reading',
   'Photography', 'Football', 'Dancing', 'Gaming', 'Art', 'Fashion',
@@ -141,7 +151,7 @@ export const RealDatingOnboardingFlow: React.FC<RealDatingOnboardingFlowProps> =
   const [companyOrOrg, setCompanyOrOrg] = useState(initialUser?.companyOrOrg || '');
 
   // Step 5 — Location
-  const [countryCode, setCountryCode] = useState(initialUser?.countryCode || 'NG');
+  const [countryCode, setCountryCode] = useState(initialUser?.countryCode || 'US');
   const [customCountryCode, setCustomCountryCode] = useState('');
   const [state, setState] = useState(initialUser?.state || '');
   const [city, setCity] = useState(initialUser?.city || '');
@@ -441,7 +451,10 @@ export const RealDatingOnboardingFlow: React.FC<RealDatingOnboardingFlowProps> =
             <input
               value={firstName}
               onChange={(e) => setFirstName(e.target.value)}
-              placeholder="Chioma"
+              placeholder="Emily"
+              autoComplete="given-name"
+              autoCapitalize="words"
+              enterKeyHint="next"
               className="w-full px-4 py-3 bg-white border border-[#E8E4DC] rounded-xl text-sm text-[#1A1816] placeholder-[#9C958D] focus:outline-none focus:border-[#B85A3C] focus:ring-1 focus:ring-[#B85A3C]/20 transition-colors"
             />
           </div>
@@ -450,7 +463,10 @@ export const RealDatingOnboardingFlow: React.FC<RealDatingOnboardingFlowProps> =
             <input
               value={lastName}
               onChange={(e) => setLastName(e.target.value)}
-              placeholder="Okafor"
+              placeholder="Johnson"
+              autoComplete="family-name"
+              autoCapitalize="words"
+              enterKeyHint="next"
               className="w-full px-4 py-3 bg-white border border-[#E8E4DC] rounded-xl text-sm text-[#1A1816] placeholder-[#9C958D] focus:outline-none focus:border-[#B85A3C] focus:ring-1 focus:ring-[#B85A3C]/20 transition-colors"
             />
           </div>
@@ -704,7 +720,7 @@ export const RealDatingOnboardingFlow: React.FC<RealDatingOnboardingFlowProps> =
           <input
             value={city}
             onChange={(e) => setCity(e.target.value)}
-            placeholder={countryCode === 'NG' ? 'e.g. Lekki, Wuse II, GRA' : 'e.g. Brooklyn, Shoreditch, Mitte'}
+            placeholder={CITY_HINTS[countryCode] || 'e.g. your city or neighbourhood'}
             className="w-full px-4 py-3 bg-white border border-[#E8E4DC] rounded-xl text-sm text-[#1A1816] placeholder-[#9C958D] focus:outline-none focus:border-[#B85A3C] focus:ring-1 focus:ring-[#B85A3C]/20 transition-colors"
           />
         </div>
@@ -757,7 +773,7 @@ export const RealDatingOnboardingFlow: React.FC<RealDatingOnboardingFlowProps> =
           <input
             value={almaMater}
             onChange={(e) => setAlmaMater(e.target.value)}
-            placeholder="e.g. NDA, UNILAG, ABU Zaria"
+            placeholder="e.g. NYU, UT Austin, UCLA"
             className="w-full px-4 py-3 bg-white border border-[#E8E4DC] rounded-xl text-sm text-[#1A1816] placeholder-[#9C958D] focus:outline-none focus:border-[#B85A3C] focus:ring-1 focus:ring-[#B85A3C]/20 transition-colors"
           />
         </div>
@@ -941,7 +957,7 @@ export const RealDatingOnboardingFlow: React.FC<RealDatingOnboardingFlowProps> =
                     value={activePromptAnswer}
                     onChange={(e) => { if (e.target.value.length <= 200) setActivePromptAnswer(e.target.value); }}
                     rows={3}
-                    placeholder="Your answerâ€¦"
+                    placeholder="Your answer..."
                     className="w-full px-3 py-2.5 bg-[#F7F5F0] border border-[#E8E4DC] rounded-lg text-sm text-[#1A1816] placeholder-[#9C958D] focus:outline-none focus:border-[#B85A3C] resize-none"
                     autoFocus
                   />
@@ -990,7 +1006,7 @@ export const RealDatingOnboardingFlow: React.FC<RealDatingOnboardingFlowProps> =
 
         <div>
           <label className="block text-xs font-semibold text-[#1A1816] mb-2 uppercase tracking-wider font-['Space_Mono',monospace]">
-            Age range <span className="text-[#9C958D] normal-case font-['Plus_Jakarta_Sans',sans-serif]">{prefMinAge} â€“ {prefMaxAge}</span>
+            Age range <span className="text-[#9C958D] normal-case font-['Plus_Jakarta_Sans',sans-serif]">{prefMinAge} - {prefMaxAge}</span>
           </label>
           <div className="space-y-3">
             <div className="flex items-center gap-4">

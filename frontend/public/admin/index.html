@@ -2,7 +2,9 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#f7f5f0" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#121110" media="(prefers-color-scheme: dark)" />
     <meta name="robots" content="noindex, nofollow" />
     <title>WASSAA — Integrity Console</title>
     <link rel="stylesheet" href="/admin/styles.css" />
@@ -60,6 +62,193 @@
       .badge-paid { font-family: var(--mono); font-size: 9px; text-transform: uppercase; letter-spacing: 0.06em; padding: 2px 7px; border-radius: 999px; background: var(--verified-wash); color: var(--verified); }
       .npc .body .flagline { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
       @media (max-width: 720px) { .grid-2 { grid-template-columns: 1fr; } .audit-row { grid-template-columns: 1fr; gap: 2px; } }
+
+      /* ---------- mobile ergonomics ---------- */
+      .thread-preview { margin: 0 18px 8px; font-size: 12px; line-height: 1.45; }
+      body.sheet-open { overflow: hidden; }
+      button, a, select, input, textarea, summary { -webkit-tap-highlight-color: transparent; }
+      button, a, select, input, textarea, summary { touch-action: manipulation; }
+      button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible, summary:focus-visible {
+        outline: 2px solid color-mix(in srgb, var(--brand) 55%, transparent);
+        outline-offset: 2px;
+      }
+
+      @media (max-width: 720px) {
+        html { -webkit-text-size-adjust: 100%; }
+        body { overflow-x: hidden; }
+        .btn { min-height: 44px; padding: 10px 14px; font-size: 13.5px; border-radius: 12px; }
+        .btn:active, .tab:active, .overview .card:active { transform: scale(0.97); }
+
+        /* Header: brand + compact actions on one row, scrollable tabs below. */
+        .topbar { gap: 8px; padding: calc(10px + env(safe-area-inset-top)) 12px 10px; }
+        .brand .tag { display: none; }
+        #role-chip, #storage-flag { display: none; }
+        .top-actions { margin-left: auto; gap: 6px; flex-wrap: nowrap; }
+        .top-actions .btn { min-height: 36px; padding: 7px 9px; font-size: 11.5px; }
+        .tabs {
+          order: 3; width: 100%; margin: 2px 0 0; gap: 4px; padding: 1px 0 3px;
+          overflow-x: auto; scrollbar-width: none; -ms-overflow-style: none;
+          scroll-snap-type: x proximity;
+        }
+        .tabs::-webkit-scrollbar { display: none; }
+        .tab { min-height: 40px; padding: 8px 12px; font-size: 12.5px; scroll-snap-align: start; }
+        .pill { font-size: 10px; }
+        main { padding: 14px 12px calc(28px + env(safe-area-inset-bottom)); }
+        .hint { font-size: 12.5px; line-height: 1.5; margin: 0 0 2px; }
+
+        .overview { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 14px; }
+        .overview .card { padding: 10px 12px; border-radius: 14px; min-height: 68px; }
+        .overview .card b { font-size: 23px; line-height: 1.1; }
+        .overview .card span { font-size: 9.5px; line-height: 1.3; }
+
+        .queue { gap: 12px; margin-top: 12px; }
+        .card { border-radius: 16px; }
+        .card-head { padding: 12px 14px; gap: 4px 10px; align-items: flex-start; }
+        .who { min-width: 0; flex: 1 1 100%; }
+        .who strong { font-size: 15px; overflow-wrap: anywhere; }
+        .who span { font-size: 10px; overflow-wrap: anywhere; }
+        .doc {
+          text-align: left; width: 100%; font-size: 10px; display: flex;
+          flex-wrap: wrap; align-items: center; gap: 4px 8px;
+        }
+        .doc br { display: none; }
+        .media { grid-template-columns: 1fr; }
+        .media figure { aspect-ratio: 4 / 3; }
+        .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 12px 14px; }
+        .fact { min-width: 0; }
+        .fact b { display: block; font-size: 13px; overflow-wrap: anywhere; }
+        .decision { padding: 12px 14px; gap: 8px; }
+
+        /* iOS zooms any focused control below 16px. */
+        .decision input:not([type="checkbox"]):not([type="file"]),
+        .decision select, .decision textarea, .composer input,
+        .toolbar select, .toolbar input[type="search"] { font-size: 16px; }
+
+        /* One card = one readable action grid, with text fields full width. */
+        .card > .decision { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; }
+        .card > .decision > input:not([type="checkbox"]),
+        .card > .decision > select,
+        .card > .decision > textarea { grid-column: 1 / -1; width: 100%; }
+        .card > .decision > .btn, .card > .decision > a.btn { width: 100%; }
+        .card > .decision > .muted, .card > .decision > span { grid-column: 1 / -1; }
+        .card > .decision > input[type="number"] { width: 100% !important; }
+
+        .report-body { padding: 12px 14px; }
+        .row-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-items: stretch; }
+        .row-actions > select, .row-actions > input { grid-column: 1 / -1; width: 100%; }
+        .row-actions > .btn { width: 100% !important; }
+        .row-actions > .muted { grid-column: 1 / -1; }
+
+        /* Personas: a compact horizontal card, not a tall single column. */
+        .npc-grid { grid-template-columns: 1fr; gap: 10px; margin-top: 12px; }
+        .npc { display: grid; grid-template-columns: 106px minmax(0, 1fr); border-radius: 16px; }
+        .npc .cover { aspect-ratio: auto; height: 100%; min-height: 156px; }
+        .npc .cover img { height: 100%; }
+        .npc .body { padding: 10px 12px; gap: 3px; }
+        .npc .body strong { font-size: 14px; line-height: 1.35; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+        .npc .body .flagline { gap: 4px; }
+        .npc .body .actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
+        .npc .body .actions .btn {
+          display: flex; align-items: center; justify-content: center; text-align: center;
+          width: 100%; min-height: 44px; padding: 8px 6px; font-size: 12px;
+        }
+        .toolbar { gap: 8px; margin-top: 10px; }
+        #npc-more { width: 100%; }
+
+        /* Filters collapse behind one row on a phone and open to a 2-column grid. */
+        details.filters {
+          margin-top: 10px; background: var(--surface); border: 1px solid var(--border);
+          border-radius: 14px; overflow: hidden;
+        }
+        details.filters > summary {
+          list-style: none; cursor: pointer; display: flex; align-items: center;
+          justify-content: space-between; gap: 8px; min-height: 48px; padding: 10px 14px;
+          font-size: 13px; font-weight: 700;
+        }
+        details.filters > summary::-webkit-details-marker { display: none; }
+        details.filters > summary::after {
+          content: "\25BE"; color: var(--muted); font-size: 14px; line-height: 1;
+          transition: transform 0.18s ease;
+        }
+        details.filters[open] > summary::after { transform: rotate(180deg); }
+        details.filters .toolbar {
+          display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 8px; margin: 0; padding: 12px;
+          border-top: 1px solid var(--border);
+        }
+        details.filters .toolbar input[type="search"] { grid-column: 1 / -1; min-width: 0; width: 100%; }
+        details.filters .toolbar select { width: 100%; min-width: 0; min-height: 44px; }
+        details.filters .toolbar .btn { width: 100%; }
+        details.filters .toolbar .npc-count { grid-column: 1 / -1; justify-self: start; }
+
+        #panel-staff > .toolbar { display: grid; grid-template-columns: 1fr; gap: 8px; }
+        #panel-staff > .toolbar > * { width: 100% !important; min-width: 0 !important; min-height: 44px; margin-top: 0 !important; }
+        .sheet #assign-staff { width: 100%; min-width: 0 !important; }
+        .sheet .script-row { flex-wrap: wrap; }
+        .sheet .script-row textarea { flex: 1 1 100% !important; }
+        .sheet .script-row .btn { flex: 1 1 0; }
+        #script-kind, #script-new { width: 100% !important; min-width: 0 !important; }
+        #script-add { width: 100% !important; }
+
+        /* Sheets become full-screen workspaces with a fixed header and footer. */
+        .overlay { padding: 0; place-items: stretch; }
+        .sheet {
+          width: 100%; min-height: 100dvh; max-height: 100dvh; border-radius: 0; border: 0;
+          display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain;
+        }
+        .sheet-head {
+          position: sticky; top: 0; z-index: 6; background: var(--surface);
+          padding: calc(12px + env(safe-area-inset-top)) 14px 12px; gap: 8px;
+        }
+        .sheet-head strong { font-size: 16px; line-height: 1.3; }
+        .sheet-head .btn { min-height: 38px; padding: 8px 12px; }
+        .sheet .frow { display: grid; grid-template-columns: 108px minmax(0, 1fr); align-items: start; gap: 8px; }
+        .sheet .frow > span:first-child { padding-top: 10px !important; }
+        .sheet .decision:not(.frow) { flex-direction: column; align-items: stretch; }
+        .sheet .decision input:not([type="checkbox"]):not([type="file"]),
+        .sheet .decision select, .sheet .decision textarea { width: 100%; min-width: 0 !important; }
+        .sheet .decision > .btn, .sheet .decision > .btn.primary { width: 100% !important; }
+        .sheet-footer {
+          position: sticky; bottom: 0; z-index: 5; background: var(--surface);
+          border-top: 1px solid var(--border); margin-top: auto;
+          padding-bottom: calc(12px + env(safe-area-inset-bottom)) !important;
+        }
+        .sheet .conv { max-height: 50dvh; padding: 12px; }
+        .sheet-chat { overflow: hidden; }
+        .sheet-chat .conv { flex: 1 1 auto; min-height: 0; max-height: none; overflow-y: auto; }
+        .sheet-chat .composer { position: static; }
+        .composer {
+          position: sticky; bottom: 0; z-index: 5; background: var(--surface);
+          padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+        }
+        .composer input { min-height: 44px; }
+        .composer .btn { min-height: 44px; }
+        .thumb-row img { width: 64px; height: 64px; }
+        #npc-photo-file { max-width: 100% !important; }
+        .audit-row { padding: 10px 14px; }
+        .thread-preview { margin: 0 14px 10px; }
+
+        .toast {
+          left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom));
+          transform: translateY(20px); max-width: none; text-align: center;
+        }
+        .toast.show { transform: translateY(0); }
+        .gate { min-height: 100dvh; padding: 16px; }
+        .gate-card { padding: 22px; border-radius: 18px; }
+        .gate-card h1 { font-size: 24px; }
+      }
+
+      @media (max-width: 400px) {
+        .sheet .frow { grid-template-columns: 1fr; }
+        .sheet .frow > span:first-child { padding-top: 0 !important; }
+        .npc { grid-template-columns: 94px minmax(0, 1fr); }
+        .npc .cover { min-height: 148px; }
+        .overview .card b { font-size: 21px; }
+      }
+
+      @media (min-width: 721px) {
+        details.filters > summary { display: none; }
+      }
     </style>
   </head>
   <body>
@@ -149,39 +338,45 @@
 
         <section id="panel-npcs" class="panel hidden">
           <p class="hint">The persona pool real members swipe and match with. <strong>Add to set</strong> pulls a persona into the hand-vetted shortlist, <strong>Activate</strong> puts it in front of members, and <strong>Pause</strong> takes it out. Filter by <strong>Curated set</strong> to see just the shortlist. Assign a persona to a moderator and it becomes their desk: they can edit it, write its lines and answer its chats, but only you publish it.</p>
-          <div class="toolbar">
-            <input id="npc-search" type="search" placeholder="Search by name…" />
-            <select id="npc-country"><option value="">All countries</option></select>
-            <select id="npc-class">
-              <option value="">All classes</option>
-              <option value="military">Military</option>
-              <option value="police">Police</option>
-              <option value="paramilitary">Paramilitary</option>
-              <option value="civilian">Civilian</option>
-            </select>
-            <select id="npc-service"><option value="">All services</option></select>
-            <select id="npc-gender">
-              <option value="">Any gender</option>
-              <option value="female">Female</option>
-              <option value="male">Male</option>
-            </select>
-            <select id="npc-active">
-              <option value="">Active + paused</option>
-              <option value="1">Active only</option>
-              <option value="0">Paused only</option>
-            </select>
-            <select id="npc-curated">
-              <option value="">All personas</option>
-              <option value="1">Curated set only</option>
-            </select>
-            <select id="npc-assigned">
-              <option value="">Any owner</option>
-              <option value="none">Unassigned</option>
-            </select>
-            <button id="npc-search-btn" class="btn" type="button">Apply</button>
-            <button id="npc-clear" class="btn ghost" type="button">Clear</button>
-            <span id="npc-count" class="state">0 personas</span>
-          </div>
+          <details id="npc-filters" class="filters">
+            <summary>
+              <span>Search &amp; filters</span>
+              <span class="state npc-count">0 personas</span>
+            </summary>
+            <div class="toolbar">
+              <input id="npc-search" type="search" placeholder="Search by name…" enterkeyhint="search" />
+              <select id="npc-country"><option value="">All countries</option></select>
+              <select id="npc-class">
+                <option value="">All classes</option>
+                <option value="military">Military</option>
+                <option value="police">Police</option>
+                <option value="paramilitary">Paramilitary</option>
+                <option value="civilian">Civilian</option>
+              </select>
+              <select id="npc-service"><option value="">All services</option></select>
+              <select id="npc-gender">
+                <option value="">Any gender</option>
+                <option value="female">Female</option>
+                <option value="male">Male</option>
+              </select>
+              <select id="npc-active">
+                <option value="">Active + paused</option>
+                <option value="1">Active only</option>
+                <option value="0">Paused only</option>
+              </select>
+              <select id="npc-curated">
+                <option value="">All personas</option>
+                <option value="1">Curated set only</option>
+              </select>
+              <select id="npc-assigned">
+                <option value="">Any owner</option>
+                <option value="none">Unassigned</option>
+              </select>
+              <button id="npc-search-btn" class="btn" type="button">Apply</button>
+              <button id="npc-clear" class="btn ghost" type="button">Clear</button>
+              <span class="state npc-count">0 personas</span>
+            </div>
+          </details>
           <div id="npcs" class="npc-grid"></div>
           <div class="toolbar">
             <button id="npc-more" class="btn ghost hidden" type="button">Load more</button>

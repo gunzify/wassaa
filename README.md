@@ -2,15 +2,16 @@
 
 **For people who are done with casual.**
 
-A dating and matchmaking platform for Nigeria's uniformed services and civilian professionals. A verified email (or Google sign-in) is required to create an account; adding a phone number is optional. ID and selfie review checks identity. Service branch is currently self-reported and is not independently verified.
+A dating and matchmaking platform for verified professionals. It began with Nigeria's uniformed services and civilian professionals and is now **US-first**, with an 18-country residence/phone catalogue. A verified email (or Google sign-in) is required to create an account; adding a phone number is optional. ID and selfie review checks identity. Service branch is self-reported and is not independently verified.
 
-This repository holds the full stack — a mobile-first React PWA and the Express API it runs on.
+This repository holds the mobile-first React PWA, the staff console at `/admin/`, the Supabase Auth/Postgres/Edge API it calls, and the migrations that back it.
 
 ```
-frontend/   React 18 + Vite 6 + Tailwind CSS 4 (mobile-first PWA)
-backend/    Express 4 + TypeScript REST API (:8787/api/v1)
-docs/       Implementation plan and monetization/economy model
-supabase/   Supabase migrations and Edge Functions used by the current frontend
+frontend/   React 18 + Vite 6 + Tailwind CSS 4 (PWA + static /admin console)
+supabase/   Postgres migrations + Edge Functions (api, notifications)
+scripts/    Smoke, deployment, moderation, and maintenance scripts
+docs/       Architecture, readiness, moderation, and operating notes
+legal/      Legal copy sources
 ```
 
 ---
@@ -46,7 +47,7 @@ All three are loaded from Google Fonts in [`frontend/index.html`](frontend/index
 
 **Shape and rhythm** — 8–24px radii (2xl cards, pill buttons), soft shadows (`0 1px 3px` / `0 4px 16px -2px`), 4px spacing scale, a 480px centred content column, and a fixed four-tab bottom dock (Discover / Matches / Messages / Profile) with safe-area padding.
 
-**Screen flow** — splash → sign-up → email OTP → onboarding → discover → profile view → match celebration → messages → profile & settings → subscription plans. Phone verification is an optional step opened from Profile & Settings. The shell and routing live in [`frontend/src/App.tsx`](frontend/src/App.tsx); each step is a screen in [`frontend/src/components/screens`](frontend/src/components/screens).
+**Screen flow** — splash → sign-up → email confirmation → onboarding → discover → profile view → match celebration → messages → profile & settings → subscription plans. Phone verification is an optional step opened from Profile & Settings. The shell and routing live in [`frontend/src/App.tsx`](frontend/src/App.tsx); each step is a screen in [`frontend/src/components/screens`](frontend/src/components/screens).
 
 ---
 
@@ -54,61 +55,43 @@ All three are loaded from Google Fonts in [`frontend/index.html`](frontend/index
 
 Requires Node.js 20+.
 
-The current frontend authenticates with Supabase and calls `https://<project-ref>.supabase.co/functions/v1/api`. Configure `frontend/.env`, apply/adopt the SQL migrations, deploy the Edge Functions, and set rotated provider secrets as described in [`docs/SUPABASE-EDGE-MIGRATION.md`](docs/SUPABASE-EDGE-MIGRATION.md) before opening the app. The Express server below is a legacy rollback path and does not accept Supabase access tokens.
+The frontend authenticates with Supabase and calls `https://<project-ref>.supabase.co/functions/v1/api`. Configure `frontend/.env`, apply the SQL migrations, deploy the Edge Functions, and set provider secrets as described in [`docs/SUPABASE-EDGE-MIGRATION.md`](docs/SUPABASE-EDGE-MIGRATION.md) before opening the app.
 
 ```bash
-# 1. API — memory store, seeded with demo profiles, no database needed
-cd backend
-npm install
-cp .env.example .env      # optional in dev; SMS/Paystack keys can stay blank
-npm run dev               # http://localhost:8787
-
-# 2. App — proxies /api/v1 to the API above
 cd frontend
-npm install
+npm ci
+cp .env.example .env      # VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY, VITE_GOOGLE_CLIENT_ID
 npm run dev               # http://localhost:5173
+
+npm run build             # production bundle; also copies public/admin to dist/admin
+npm run preview           # serve the production bundle locally
+npm run typecheck
 ```
 
 Root helpers:
 
 ```bash
-npm run dev:backend   # start the API
-npm run dev:frontend  # start the app
-npm run typecheck     # typecheck both projects
-npm run build:frontend
+npm run typecheck        # frontend TypeScript check
+npm run build:frontend   # production build
+npm run smoke            # end-to-end smoke against the hosted API
+npm run deploy:supabase  # deploy the api Edge Function
 ```
 
 ### Supabase Auth configuration
 
 Email is the primary sign-in method and the email address must be confirmed; Google is the alternative. Phone verification is optional and lives in Profile & Settings.
 
-- **Email provider** — enabled by default. The app requests a six-digit OTP from `/auth/v1/otp` and confirms it with `/auth/v1/verify`. Edit **Authentication → Email Templates → Magic Link** to include `{{ .Token }}` so the mail shows the code; the link in the same email also works, because the app picks the session up from the URL fragment on return.
-- **Site URL and redirect allow-list** — set **Authentication → URL Configuration** to the deployed origin (for example `https://wassaa.app`) and add the local dev origins (`http://localhost:5173`) so the emailed link returns to the app.
+- **Email provider** — enabled by default. Sign-up uses email + password, then the Supabase confirmation link; older OTP helpers remain in the client but are not the primary flow. Customise **Authentication → Email Templates → Confirm signup** for the brand.
+- **Site URL and redirect allow-list** — set **Authentication → URL Configuration** to the deployed origin (for example `https://wassaa.vercel.app`) and add the local dev origin (`http://localhost:5173`) so the confirmation link returns to the app.
 - **Google** — follow [`docs/GOOGLE-SIGN-IN.md`](docs/GOOGLE-SIGN-IN.md); a Google account no longer needs a phone number.
 - **Phone (optional)** — needs an SMS provider plus the Send SMS hook. Without it, the optional phone step reports that the code could not be sent; nothing else depends on it.
 - **Custom SMTP** — the built-in mailer is rate-limited to a few messages per hour. Configure a provider before real traffic.
 
 Apply [`supabase/migrations/20261024000006_email_identity.sql`](supabase/migrations/20261024000006_email_identity.sql) so confirmed emails create and link profiles the same way confirmed phone numbers do.
 
-### Legacy Express API database configuration (rollback only)
+### Database and Edge API
 
-The API runs on the in-memory store by default. To run it on Postgres (Supabase), set `DATA_BACKEND=supabase` and `SUPABASE_DB_URL` in `backend/.env`, then apply the schema and (optionally) the demo profiles:
-
-```bash
-cd backend
-npm run db:migrate   # applies migrations/*.sql through pg — psql not required
-npm run db:seed      # optional: the same demo profiles the memory store seeds
-```
-
-**Connection string.** Prefer the Supavisor pooler:
-
-```
-postgresql://postgres.<project-ref>:<password>@aws-0-<region>.pooler.supabase.com:5432/postgres
-```
-
-Recent Supabase projects resolve `db.<project-ref>.supabase.co` to **IPv6 only**, which fails on IPv4-only networks (the direct connection also needs the IPv4 add-on). The pooler is IPv4 and needs the `postgres.<project-ref>` user, not plain `postgres`. Port `5432` is session mode (right for this long-lived Express server); `6543` is transaction mode for serverless. Do not add `?sslmode=require` — `pg` here negotiates TLS itself in `backend/src/store/pg.ts`.
-
-`db:seed` inserts profiles with phones `+2348010000001…7`; to remove them: `delete from profiles where phone like '+23480100%';`.
+The API is a Supabase Edge Function in [`supabase/functions/api`](supabase/functions/api). The service-role key stays server-side; the browser only receives the publishable/anon key. Apply the migrations in [`supabase/migrations`](supabase/migrations) before deploying an API that depends on them, then deploy with `npm run deploy:supabase` (or `npx supabase functions deploy api`). `scripts/apply-sql.mjs` can run one SQL file against the linked project when the CLI migration path is not suitable.
 
 ### Object storage (Cloudflare R2)
 
@@ -116,33 +99,36 @@ Set the `R2_*` variables from [docs/GETTING-KEYS.md](docs/GETTING-KEYS.md) to up
 
 ### Hardening already in place
 
-Per-IP and per-user rate limits on OTP, likes, messages, reports and uploads; constant-time admin key comparison; CSP/HSTS/no-store headers; CORS allowlist; async-safe routing so a database error returns 500 instead of killing the process; graceful shutdown that drains the pool; structured JSON request logs; and a production startup check that refuses insecure defaults.
+JWT verification at the function boundary; owner/admin/moderator capability checks before every admin route; row-level security on the tables and RPC-only writes for the sensitive paths; the service-role key is server-side only; per-user and per-IP rate limits in Postgres; CORS allow-listing, `no-store` responses and security headers; signed R2 upload URLs; Paystack webhook signature checks; audit rows for staff decisions; and a deletion cascade that queues R2 objects for purging.
 
 ## Configuration
 
-Every secret belongs to the API. Copy [`backend/.env.example`](backend/.env.example) to `backend/.env`:
+Every secret belongs to the Edge Function; set hosted secrets with `npx supabase secrets set --project-ref <ref> KEY=value`. The browser build only reads the `VITE_*` values in [`frontend/.env.example`](frontend/.env.example):
 
-| Service | Variables | Behaviour without them |
+| Service | Hosted Edge secrets | Behaviour without them |
 |---|---|---|
-| Sessions | `SESSION_JWT_SECRET` | Required for production; a dev fallback is used locally |
-| Data | `DATA_BACKEND`, `SUPABASE_DB_URL` | `memory` seeds demo profiles; `supabase` uses Postgres (migrate + seed with `db:migrate` / `db:seed`) |
-| SMS / OTP | `TERMII_*` or `TWILIO_*` | OTP is logged and returned as `devCode` |
-| Payments | `PAYSTACK_SECRET_KEY`, `PAYSTACK_CALLBACK_URL` | Sandbox completion endpoint, local only |
-| Admin review | `ADMIN_API_KEY` | Sent as `x-admin-key` by the verification/report admin tooling |
+| Supabase | `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` | Injected automatically by hosted Supabase; required for auth and database access |
+| Origin allow-list | `APP_ORIGINS` | Defaults to the local/production origins in the function; set it for new domains |
+| R2 media | `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_ENDPOINT`, `R2_PRIVATE_BUCKET`, `R2_PUBLIC_BUCKET`, `R2_PUBLIC_BASE_URL` | Upload/photo endpoints return "storage is not configured" |
+| SMS / OTP | Termii/Twilio secrets plus the Supabase Send SMS hook; optional | Email OTP and Google still work; the phone step reports it could not send |
+| Payments | `PAYSTACK_SECRET_KEY`, `PAYSTACK_WEBHOOK_SECRET`, `PAYSTACK_CALLBACK_URL` | Billing endpoints return "payments are not configured" |
+| Google | `GOOGLE_CLIENT_ID` | The console's Google button does not render |
+| AI persona replies | `AI_API_KEY`, optional `AI_API_URL`, `AI_MODEL` | Personas use the hand-written script pool; AI replies stay off per persona |
 
-Database schema: [`backend/migrations/0001_init.sql`](backend/migrations/0001_init.sql) (`npm run seed:db` at the root).
+Database schema: [`supabase/migrations`](supabase/migrations). The canonical runtime description is [`knowledgebase.md`](knowledgebase.md).
 
 ## Trust & safety
 
-Identity review is manual: a member submits an ID and selfie for moderator review. It does not establish military or other service employment, and there is no automated liveness check. Reviews happen in the `/admin` console and decisions are audited. Account removal currently hides the profile; it does not perform full erasure of related records.
+Identity review is manual: a member submits an ID and selfie for moderator review. It does not establish military or other service employment, and there is no automated liveness check. Reviews happen in the `/admin` console and decisions are audited. Account deletion cascades relational rows and queues R2 objects for purging (`scripts/account-deletion.mjs --purge-queue`).
 
 ## Documentation
 
-- [Getting the keys](docs/GETTING-KEYS.md) — every provider, step by step, with links: Supabase, Termii/Twilio, Paystack, Cloudflare R2, admin key.
-- [Google sign-in setup](docs/GOOGLE-SIGN-IN.md) — Google Cloud configuration, web client IDs, and how Google accounts link to WASSAA profiles.
+- [Knowledge base](knowledgebase.md) — canonical architecture, contracts, invariants and change history.
+- [Audit — 2026-12-06](docs/AUDIT-2026-12-06.md) — current state, gaps, risks and the prioritised roadmap.
+- [Moderator console](docs/moderators.md) — roles, persona assignment, thread leases and escalation.
+- [Global readiness](docs/GLOBAL-READINESS.md) — what still blocks a US/EU launch.
+- [State invariants](docs/state-invariants.md) — the rules the database and API must preserve.
+- [Getting the keys](docs/GETTING-KEYS.md) — Supabase, SMS, Paystack, Cloudflare R2, Google.
+- [Google sign-in setup](docs/GOOGLE-SIGN-IN.md) — Google Cloud configuration and account linking.
 - [Implementation plan](docs/IMPLEMENTATION-PLAN.md) — architecture, API surface, requirements coverage, roadmap.
-- [Monetization & economy](docs/MONETIZATION-ECONOMY.md) — plans, pricing, revenue model and the legal limits on selling matchmaking in Nigeria.
-
-## Legacy archives
-
-The project began as a single-page AI Studio prototype backed by Firebase. The app is now fully server-backed; the old Firebase rules/config and the AI Studio metadata are kept for reference only, in `backend/.legacy-firebase/` and `docs/.legacy-ai-studio-metadata.json`. Nothing in the running app reads them.
+- [Monetization & economy](docs/MONETIZATION-ECONOMY.md) — plans, pricing, revenue model and legal limits.

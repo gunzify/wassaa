@@ -1,4 +1,7 @@
 @import "tailwindcss";
+/* The staff console and payment callback are hand-written static pages with
+   their own CSS; keep their class names out of the member app bundle. */
+@source not "../public";
 /* Dark palette: generated from the colour literals in this app. */
 @import "./styles/theme-dark.css";
 

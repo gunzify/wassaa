@@ -9,7 +9,7 @@ The architecture is not the obstacle. Authentication, the API, the profile contr
 | Gate | What it is | Size |
 |---|---|---|
 | **1. Getting paid** | Paystack is enabled for Nigeria and can take international cards, but settlement and issuer declines are real limits. | Business + ~1 week of code |
-| **2. Nigeria-shaped product** | Service branches, states, phone prefix, ID types, currency and English-only copy are hardcoded. | 1–2 weeks |
+| **2. Nigeria-shaped product** | Service branches, states, ID types, currency and English-only copy are hardcoded. The phone prefix is now a US-first, 18-country picker (2026-12-06), but SMS delivery outside Nigeria still needs provider verification. | 1–2 weeks |
 | **3. Trust & safety at distance** | Manual ID review, local-language moderation, per-country document knowledge, law-enforcement channel. | Ongoing ops |
 | **4. Law & tax** | GDPR/UK GDPR, EU DSA, UK Online Safety Act, US state privacy laws, VAT/sales tax, sanctions. | Weeks + counsel |
 | **5. Distribution** | PWA today; iOS/Android wrappers need store billing and an 18+ review. | 2–4 weeks |
@@ -18,7 +18,7 @@ The onboarding flow itself genuinely is the same everywhere — but "the same" c
 
 ## What already travels
 
-- **Email-first identity.** Accounts are created and verified by email OTP or Google (`supabase-auth.ts`). Phone is optional and only *adds* a number to an existing account, so `+234` is a rough edge rather than a blocker.
+- **Email-first identity.** Accounts are created and verified by email OTP or Google (`supabase-auth.ts`). Phone is optional and only *adds* a number to an existing account. The phone step now defaults to **US +1** with an 18-country picker (2026-12-06); delivery outside Nigeria still depends on the hosted SMS provider.
 - **No rank.** Cadre (`officer` / `soldier`) replaced rank in the contract; nothing in the client or API exposes a rank field.
 - **Free-text geography.** `city` and `state` are `text` columns with length checks, and the API validates only that they are present. Internationalising them is a catalog and UX change, not a migration.
 - **Free-text service.** `service` is `text(80)` on the profile and is passed through unvalidated at the API layer (`index.ts`, `PATCH /me/profile`). A service catalog can replace the eight hardcoded options without touching the contract.
@@ -71,7 +71,7 @@ Everything below is real, and all of it is shallow:
 |---|---|---|
 | 8 service branches (`Nigerian Army` … `Customs`) | `types/index.ts` (`UniformedService`), `ServiceSelectionScreen.tsx`, `RealDatingOnboardingFlow.tsx` | A `service_catalog` of `(country_code, branch, kind)`; `profiles.service_id`; keep `service` text for display |
 | 20 state options ending in "Other State" | `RealDatingOnboardingFlow.tsx` `NIGERIAN_STATES` | Country → region → city cascade, or free-text with a suggestion list |
-| `+234` normalisation and fixed prefix | `PhoneVerificationScreen.tsx` | Country picker → E.164; phone is already optional |
+| ~~`+234` normalisation and fixed prefix~~ **Fixed 2026-12-06** | `PhoneVerificationScreen.tsx`, `phoneCountries.ts` | US-first 18-country picker, `+1` default, generic E.164 normalisation. Remaining: verify SMS delivery for non-Nigerian numbers. |
 | ID types: NIN, Nigerian passport, service ID | `IdentityCapturePanel.tsx`, `types/index.ts` | Per-country document list; ICAO passport as the universal fallback |
 | NGN prices and `₦` | `SubscriptionPlansScreen.tsx`, `monetizationData.ts`, API `CREDIT_PACKS`, `payments.amount_kobo`/`currency` | `credit_packs` table keyed by region/currency; `amount_minor` + `currency` in payments |
 | `lang="en-NG"`, "Nigeria's professionals" | `index.html`, `manifest.webmanifest` | Locale detection and neutral copy |
