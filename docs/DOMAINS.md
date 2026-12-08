@@ -130,9 +130,9 @@ npx supabase secrets set \
 
 `APP_ORIGINS` is exact-match. A trailing slash will not match a browser `Origin` header. Include every host that opens the app.
 
-**Current status (2026-12-08):** the deployed API still answers preflight with `Access-Control-Allow-Origin: https://wassaa.app` for the new hosts. Its hosted `APP_ORIGINS` secret predates the domain, and the current CLI login is not an Owner/Administrator (`secrets set` and `functions deploy` both return 403). Set `APP_ORIGINS` in the Supabase dashboard, or from a terminal logged in as the project owner. The secret takes effect without a code deploy. The repo also now unions these production defaults with `APP_ORIGINS`, so a stale secret cannot lock the domain out after the next API deploy.
+**Current status (2026-12-08 13:52 UTC):** the hosted `APP_ORIGINS` secret is live and preflight now echoes the apex, www, c2, old Vercel alias and localhost origins. No CORS workaround is needed. The deployed API revision is still `moderators-2026-11-18`, so the repo's origin-union and Paystack callback-fallback code are not on the function yet; deploy from an Owner/Administrator session when convenient. Secrets take effect without a code deploy.
 
-Secrets take effect at runtime. Redeploy the function only to pick up the code changes that are already in the repo:
+Redeploy the function only to pick up the code changes that are already in the repo:
 
 ```bash
 npx supabase functions deploy api --no-verify-jwt --project-ref avlbsficfejvwokxkgyl

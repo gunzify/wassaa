@@ -1336,15 +1336,15 @@ handing over the moderation surface.
   serves the new canonical/OG tags and `/admin/` loads the console from absolute
   `/admin/...` assets. A follow-up deploy added `frontend/proxy.ts` and
   `@vercel/functions`; c2 root now serves `WASSAA - Integrity Console` and its
-  assets return 200. The live
-  API preflight still returns `Access-Control-Allow-Origin: https://wassaa.app`;
-  the hosted `APP_ORIGINS` secret must be updated by an Owner/Administrator (the
-  current CLI login gets 403 on secrets set/deploy). The repo's API now unions
-  its production defaults with `APP_ORIGINS` so the next successful function
-  deploy cannot regress.
+  assets return 200. The live API preflight now echoes the apex, www, c2, old
+  Vercel alias and localhost origins (`APP_ORIGINS` is set; verified 2026-12-08
+  13:52 UTC). The deployed API revision is still `moderators-2026-11-18`, so the
+  repo's origin-union and Paystack callback-fallback code are not on the
+  function yet. The repo's API unions its production defaults with `APP_ORIGINS`
+  so the next successful function deploy cannot regress.
 - **External settings still required (owner/admin):** set hosted Edge secrets
-  `APP_ORIGINS`, `PAYSTACK_CALLBACK_URL` and `R2_PUBLIC_BASE_URL`; add the new
-  origins to Google OAuth and Supabase Auth; connect the R2 public custom domain
+  `PAYSTACK_CALLBACK_URL` and `R2_PUBLIC_BASE_URL`; add the new origins to
+  Google OAuth and Supabase Auth; connect the R2 public custom domain
   (`media.wassaadating.com`), migrate existing `r2.dev` URLs, then disable the
   development URL; configure Paystack's callback/webhook; create the legal
   mailboxes. Runbook: [`docs/DOMAINS.md`](docs/DOMAINS.md).
