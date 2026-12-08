@@ -5,17 +5,18 @@ Production hosts:
 | Host | Purpose |
 |---|---|
 | `https://www.wassaadating.com` | Canonical member app. The apex `https://wassaadating.com` currently 308-redirects here. |
-| `https://c2.wassaadating.com` | Staff integrity console. Same Vercel project, host-rewritten to `/admin/`. |
+| `https://c2.wassaadating.com` | Staff integrity console. Same Vercel project; live at the bare subdomain. |
 | `https://wassaa.vercel.app` | Old deployment alias kept as a fallback while the DNS/certs settle. |
 
 The repo now knows these hosts:
 
-- `frontend/vercel.json` rewrites `c2.wassaadating.com/*` to `/admin/*`.
-- `frontend/public/admin/index.html` loads `./app.js` and `./styles.css`, so the console works at both `/admin/` and the c2 root.
+- `frontend/proxy.ts` runs before the static filesystem and serves `/admin/index.html` for c2 `/` and `/index.html`. Vercel rewrites alone cannot replace the existing root `index.html`; the proxy is what makes the bare c2 host show the console.
+- `frontend/vercel.json` binds `proxy.ts` to `/` + `/index.html`, rewrites the remaining c2 paths to `/admin/*`, and 308-redirects `/admin` to `/admin/`.
+- `frontend/public/admin/index.html` loads `/admin/styles.css` and `/admin/app.js`, so the console works at `/admin`, `/admin/`, and the c2 root. The admin HTML is served with `Cache-Control: no-store` so a stale page cannot strip the auth gate styling.
 - `supabase/functions/api/index.ts` defaults its allow-list and Paystack fallback to the new hosts.
 - `r2-cors.json` lists the apex, www, c2 and local origins.
 
-A deployment is still required for the Vercel rewrite and the API default changes.
+Deploying `frontend` publishes both the member app and the console.
 
 ---
 
@@ -23,18 +24,22 @@ A deployment is still required for the Vercel rewrite and the API default change
 
 In Vercel → Project `wassaa` → Settings → Domains:
 
-- `wassaadating.com` and `www.wassaadating.com` should be assigned to the project.
-- `c2.wassaadating.com` has been added to the project. It is not live until DNS exists.
+- `wassaadating.com` and `www.wassaadating.com` are assigned to the project.
+- `c2.wassaadating.com` is assigned to the project and live.
 
-The domain is on Cloudflare nameservers (`sergi.ns.cloudflare.com`, `ullis.ns.cloudflare.com`). Add this record in **Cloudflare → wassaadating.com → DNS**:
+The domain is on Cloudflare nameservers (`sergi.ns.cloudflare.com`, `ullis.ns.cloudflare.com`). The c2 record now exists in **Cloudflare → wassaadating.com → DNS** and resolves through Cloudflare to Vercel.
+
+If you ever rebuild this record, the target Vercel requests is:
 
 | Type | Name | Content | Proxy status |
 |---|---|---|---|
-| `A` | `c2` | `76.76.21.21` | **DNS only** (grey cloud) |
+| `A` | `c2` | `76.76.21.21` | DNS only until Vercel issues the cert |
 
-Keep the existing apex and `www` records as they are. Wait for Vercel to show c2 as **Valid Configuration** and issue the certificate. If you later want Cloudflare proxying on c2, switch it to orange-cloud only after Vercel has issued the certificate, and set SSL/TLS to **Full (strict)** — never **Flexible**.
+Once Vercel shows c2 as **Valid Configuration**, Cloudflare proxying can be enabled with SSL/TLS set to **Full (strict)** — never **Flexible**.
 
-Then redeploy production:
+A **525** seen during first setup is Cloudflare failing its TLS handshake to Vercel while the c2 certificate is still being issued. It clears after issuance; it is not an app error. If it returns, confirm the Vercel certificate is active and Full (strict) is selected, or temporarily switch the record to DNS-only.
+
+Deploy production after changing `frontend/proxy.ts` or `frontend/vercel.json`:
 
 ```bash
 cd frontend
@@ -45,12 +50,14 @@ Verify:
 
 ```text
 https://www.wassaadating.com/          -> member app
-https://c2.wassaadating.com/           -> console gate
+https://c2.wassaadating.com/           -> console gate (title: WASSAA - Integrity Console)
 https://c2.wassaadating.com/app.js     -> console JS
 https://c2.wassaadating.com/styles.css -> console CSS
 ```
 
-If c2 root shows the member app instead of the console, the deploy predates the `vercel.json` rewrite, or the Host rewrite did not match. Check `vercel.json` and redeploy.
+If c2 root shows the member app instead of the console, the deployment predates the proxy, `frontend/proxy.ts` is missing, or the `proxy` entry in `frontend/vercel.json` is not bound. Check both and redeploy.
+
+If `/admin` shows raw, unstyled HTML, hard-refresh once. Older cached copies used relative assets, so `/admin` looked for `/app.js` and `/styles.css`. Current builds use `/admin/...` assets, serve the HTML with `no-store`, and 308-redirect `/admin` to `/admin/`; do not remove those safeguards.
 
 ---
 
@@ -158,7 +165,7 @@ The media layer is Cloudflare R2 with the S3-compatible API. The AWS SDK is only
 Cloudflare Dashboard → **R2 → `wassaa-public` → Settings → Custom Domains → Connect Domain**:
 
 1. Enter `media.wassaadating.com`.
-2. Cloudflare manages the DNS because the zone uses Cloudflare nameservers. If it asks for a record, create the `CNAME` it shows and proxy it as Cloudflare recommends.
+2. Cloudflare manages the DNS because the zone uses Cloudflare nameservers. Accept the `CNAME` it creates and let it proxy as Cloudflare recommends.
 3. Wait for the certificate to become active.
 4. Set the Edge secret:
 
@@ -168,13 +175,20 @@ npx supabase secrets set \
   --project-ref avlbsficfejvwokxkgyl
 ```
 
-Existing profile photos were stored as full `pub-…r2.dev` URLs. They keep loading; only new uploads use the custom domain. Re-upload a photo if you want it moved to `media.wassaadating.com`.
+The `https://pub-90fd040b0f2f472da193086253476916.r2.dev` URL on the bucket settings page is Cloudflare's **Public Development URL**. It is rate-limited, uncached, and not intended for production traffic. Keep it only as a temporary fallback.
+
+Existing profile photos were stored as full `pub-…r2.dev` URLs. They keep loading; only new uploads use the custom domain. **Do not disable the Public Development URL** until those rows are migrated, or every existing `r2.dev` photo will break. Once `media.wassaadating.com` is live:
+
+1. Set `R2_PUBLIC_BASE_URL` as above.
+2. Re-upload photos, or bulk-replace the stored prefix in the profile photo columns.
+3. Confirm old and new images load.
+4. Then disable the Public Development URL.
 
 Do not use the `r2.dev` URL as the production asset domain. It is a development endpoint and is not a production CDN.
 
 ### 5b. Bucket CORS
 
-The app PUTs directly to R2, so both buckets need the new origins. Apply the repo file:
+The app PUTs directly to R2, so both buckets need the new origins. The repo file was applied to both buckets on **2026-12-08** and verified with `cors list`. Re-apply after adding an origin:
 
 ```bash
 npx wrangler login

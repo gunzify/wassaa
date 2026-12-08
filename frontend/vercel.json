@@ -4,12 +4,14 @@
   "installCommand": "npm ci",
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
+  "proxy": {
+    "entrypoint": "proxy.ts",
+    "matcher": ["/", "/index.html"]
+  },
+  "redirects": [
+    { "source": "/admin", "destination": "/admin/", "permanent": true }
+  ],
   "rewrites": [
-    {
-      "source": "/",
-      "has": [{ "type": "host", "value": "c2.wassaadating.com" }],
-      "destination": "/admin/index.html"
-    },
     {
       "source": "/:path*",
       "has": [{ "type": "host", "value": "c2.wassaadating.com" }],
@@ -34,6 +36,18 @@
           "value": "geolocation=(self), camera=(), microphone=(), payment=(), usb=()"
         }
       ]
+    },
+    {
+      "source": "/admin",
+      "headers": [{ "key": "Cache-Control", "value": "no-store" }]
+    },
+    {
+      "source": "/admin/",
+      "headers": [{ "key": "Cache-Control", "value": "no-store" }]
+    },
+    {
+      "source": "/admin/index.html",
+      "headers": [{ "key": "Cache-Control", "value": "no-store" }]
     },
     {
       "source": "/sw.js",
