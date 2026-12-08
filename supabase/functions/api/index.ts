@@ -6,7 +6,22 @@ import { tickMatch, tickUserThreads } from './npc.ts';
 import { notificationsRoute } from './notifications.ts';
 
 export type Row = Record<string, any>;
-const allowedOrigins = (Deno.env.get('APP_ORIGINS') || 'https://wassaa.app,http://localhost:5173,http://localhost:5174,http://localhost:4173').split(',').map((s) => s.trim());
+const PRODUCTION_ORIGIN = 'https://www.wassaadating.com';
+// Production origins are always allowed. APP_ORIGINS can add preview/local
+// origins, but a stale deployed secret must not lock the live domain out.
+const DEFAULT_ORIGINS = [
+  'https://wassaadating.com',
+  'https://www.wassaadating.com',
+  'https://c2.wassaadating.com',
+  'https://wassaa.vercel.app',
+  'http://localhost:5173',
+  'http://localhost:5174',
+  'http://localhost:4173',
+];
+const allowedOrigins = [...new Set([
+  ...DEFAULT_ORIGINS,
+  ...(Deno.env.get('APP_ORIGINS') || '').split(',').map((s) => s.trim()).filter(Boolean),
+])];
 // Credit packs replace the retired tier plans (KB §18E): text messages cost 5
 // credits (photos 10), replies are free, real-matched chat stays free, credits
 // never expire.
@@ -61,7 +76,7 @@ async function packsForCountry(db: ReturnType<typeof createClient>, country: str
 }
 
 function headers(origin: string | null): HeadersInit {
-  const allowOrigin = origin && allowedOrigins.includes(origin) ? origin : 'https://wassaa.app';
+  const allowOrigin = origin && allowedOrigins.includes(origin) ? origin : PRODUCTION_ORIGIN;
   return {
     'Access-Control-Allow-Origin': allowOrigin,
     'Access-Control-Allow-Headers': 'authorization, apikey, content-type, x-paystack-signature',
@@ -2479,7 +2494,7 @@ Deno.serve(async (req) => {
       const configuredCallback = Deno.env.get('PAYSTACK_CALLBACK_URL') || '';
       const callbackUrl = /^https:\/\//i.test(configuredCallback) && !/(localhost|127\.0\.0\.1)/i.test(configuredCallback)
         ? configuredCallback
-        : `${(allowedOrigins.find((o) => o.startsWith('https://') && !o.includes('wassaa.app')) || 'https://wassaa.vercel.app').replace(/\/$/, '')}/payment/callback`;
+        : `${PRODUCTION_ORIGIN}/payment/callback`;
       const response = await fetch('https://api.paystack.co/transaction/initialize', { method: 'POST', headers: { Authorization: `Bearer ${paystackKey}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ reference, amount: amountMinor, currency, email, callback_url: callbackUrl, metadata: { planId, credits: plan.credits, band: plan.band, userId: uid } }), signal: AbortSignal.timeout(10000) });
       const result = await response.json().catch(() => ({}));
       if (!response.ok || !result.status || !result.data?.authorization_url) {

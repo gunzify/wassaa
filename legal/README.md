@@ -26,14 +26,14 @@ The static site is its own Vercel project, **`wassaa-legal`**, live at <https://
 | Privacy Policy | <https://wassaa-legal.vercel.app/privacy.html> |
 | Automated profiles | <https://wassaa-legal.vercel.app/automated-profiles.html> |
 
-The app reads the base URL from one place, `frontend/src/constants/legal.ts`. Change it there if you move the documents to a custom domain (`legal.wassaa.app`, or copy `legal/site/` into `frontend/public/legal/` to serve them same-origin at `/legal/terms.html`).
+The app reads the base URL from one place, `frontend/src/constants/legal.ts`. Change it there if you move the documents to a custom domain (`legal.wassaadating.com`, or copy `legal/site/` into `frontend/public/legal/` to serve them same-origin at `/legal/terms.html`).
 
 ## Placeholders to fill before publishing
 
 Edit `legal/site.config.json`, rebuild, redeploy. Anything left blank renders as a bracketed token **and** puts a draft banner on every page.
 
 - `companyName`, `registrationNumber`, `address` — the contracting entity. Still blank.
-- `supportEmail`, `privacyEmail`, `dpoEmail` — set to `@wassaa.app` addresses; **confirm the mailboxes exist** before members rely on them.
+- `supportEmail`, `privacyEmail`, `dpoEmail` — now set to `@wassaadating.com` addresses; **create and confirm those mailboxes** before members rely on them.
 - `liabilityCap` — set to `₦30,000`. An unrealistically low cap reads as unfair and may be struck out; an unlimited one is uninsurable.
 - Confirm the retention table in Privacy Clause 8 against the deployed configuration.
 - Confirm the processor list in Privacy Clause 6.2 against what is actually deployed (Supabase, Cloudflare R2, Paystack, SMS provider, AI provider if enabled).

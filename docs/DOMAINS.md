@@ -1,0 +1,271 @@
+# Custom domains
+
+Production hosts:
+
+| Host | Purpose |
+|---|---|
+| `https://www.wassaadating.com` | Canonical member app. The apex `https://wassaadating.com` currently 308-redirects here. |
+| `https://c2.wassaadating.com` | Staff integrity console. Same Vercel project, host-rewritten to `/admin/`. |
+| `https://wassaa.vercel.app` | Old deployment alias kept as a fallback while the DNS/certs settle. |
+
+The repo now knows these hosts:
+
+- `frontend/vercel.json` rewrites `c2.wassaadating.com/*` to `/admin/*`.
+- `frontend/public/admin/index.html` loads `./app.js` and `./styles.css`, so the console works at both `/admin/` and the c2 root.
+- `supabase/functions/api/index.ts` defaults its allow-list and Paystack fallback to the new hosts.
+- `r2-cors.json` lists the apex, www, c2 and local origins.
+
+A deployment is still required for the Vercel rewrite and the API default changes.
+
+---
+
+## 1. Vercel and DNS
+
+In Vercel → Project `wassaa` → Settings → Domains:
+
+- `wassaadating.com` and `www.wassaadating.com` should be assigned to the project.
+- `c2.wassaadating.com` has been added to the project. It is not live until DNS exists.
+
+The domain is on Cloudflare nameservers (`sergi.ns.cloudflare.com`, `ullis.ns.cloudflare.com`). Add this record in **Cloudflare → wassaadating.com → DNS**:
+
+| Type | Name | Content | Proxy status |
+|---|---|---|---|
+| `A` | `c2` | `76.76.21.21` | **DNS only** (grey cloud) |
+
+Keep the existing apex and `www` records as they are. Wait for Vercel to show c2 as **Valid Configuration** and issue the certificate. If you later want Cloudflare proxying on c2, switch it to orange-cloud only after Vercel has issued the certificate, and set SSL/TLS to **Full (strict)** — never **Flexible**.
+
+Then redeploy production:
+
+```bash
+cd frontend
+npx vercel --prod --yes
+```
+
+Verify:
+
+```text
+https://www.wassaadating.com/          -> member app
+https://c2.wassaadating.com/           -> console gate
+https://c2.wassaadating.com/app.js     -> console JS
+https://c2.wassaadating.com/styles.css -> console CSS
+```
+
+If c2 root shows the member app instead of the console, the deploy predates the `vercel.json` rewrite, or the Host rewrite did not match. Check `vercel.json` and redeploy.
+
+---
+
+## 2. Supabase Auth URL configuration
+
+Supabase Dashboard → **Authentication → URL Configuration**:
+
+- **Site URL:** `https://www.wassaadating.com`
+- **Redirect URLs:** add
+
+```text
+https://www.wassaadating.com/**
+https://wassaadating.com/**
+https://c2.wassaadating.com/**
+http://localhost:5173/**
+```
+
+Email confirmation links are built from the origin the member signed up on (`emailRedirectTo` is `${window.location.origin}/`), so every origin that can start sign-up must be allowed.
+
+The admin console uses Google Identity Services and exchanges the ID token directly; it does not need an email redirect. It still needs `c2.wassaadating.com` in Google's authorized JavaScript origins.
+
+---
+
+## 3. Google sign-in
+
+Google Cloud Console → **APIs & Services → Credentials → OAuth 2.0 Client IDs → your Web application client**:
+
+Add these **Authorized JavaScript origins**:
+
+```text
+https://wassaadating.com
+https://www.wassaadating.com
+https://c2.wassaadating.com
+https://wassaa.vercel.app
+http://localhost:5173
+http://localhost:5174
+http://localhost:4173
+```
+
+Keep the existing **Authorized redirect URI**:
+
+```text
+https://avlbsficfejvwokxkgyl.supabase.co/auth/v1/callback
+```
+
+Do **not** add the app root as a redirect URI; this app uses the ID-token flow. Also set the OAuth consent screen's authorized domain to `wassaadating.com`.
+
+The client ID does not change, so you do not need to rebuild for this step. If you replace the OAuth client instead, update both:
+
+- Vercel build env `VITE_GOOGLE_CLIENT_ID`, then redeploy.
+- Supabase Edge secret `GOOGLE_CLIENT_ID`.
+
+The client secret stays only in Supabase → Authentication → Providers → Google.
+
+---
+
+## 4. Edge Function origins and callback
+
+Hosted secrets are separate from `.env`. Run these with an Owner/Administrator Supabase login:
+
+```bash
+npx supabase secrets set \
+  APP_ORIGINS="https://wassaadating.com,https://www.wassaadating.com,https://c2.wassaadating.com,https://wassaa.vercel.app,http://localhost:5173,http://localhost:5174,http://localhost:4173" \
+  --project-ref avlbsficfejvwokxkgyl
+
+npx supabase secrets set \
+  PAYSTACK_CALLBACK_URL="https://www.wassaadating.com/payment/callback" \
+  --project-ref avlbsficfejvwokxkgyl
+```
+
+`APP_ORIGINS` is exact-match. A trailing slash will not match a browser `Origin` header. Include every host that opens the app.
+
+**Current status (2026-12-08):** the deployed API still answers preflight with `Access-Control-Allow-Origin: https://wassaa.app` for the new hosts. Its hosted `APP_ORIGINS` secret predates the domain, and the current CLI login is not an Owner/Administrator (`secrets set` and `functions deploy` both return 403). Set `APP_ORIGINS` in the Supabase dashboard, or from a terminal logged in as the project owner. The secret takes effect without a code deploy. The repo also now unions these production defaults with `APP_ORIGINS`, so a stale secret cannot lock the domain out after the next API deploy.
+
+Secrets take effect at runtime. Redeploy the function only to pick up the code changes that are already in the repo:
+
+```bash
+npx supabase functions deploy api --no-verify-jwt --project-ref avlbsficfejvwokxkgyl
+```
+
+Verify CORS before debugging anything else:
+
+```bash
+curl -i -X OPTIONS 'https://avlbsficfejvwokxkgyl.supabase.co/functions/v1/api/health' \
+  -H 'Origin: https://www.wassaadating.com' \
+  -H 'Access-Control-Request-Method: GET'
+```
+
+The response must contain:
+
+```text
+Access-Control-Allow-Origin: https://www.wassaadating.com
+```
+
+Repeat with `https://c2.wassaadating.com`. If the header falls back to `https://www.wassaadating.com` for the c2 request, the secret is missing the c2 origin or the function is still using an older list.
+
+---
+
+## 5. R2 storage (this is Cloudflare R2, not AWS S3)
+
+The media layer is Cloudflare R2 with the S3-compatible API. The AWS SDK is only used inside the Edge Function; there is no AWS S3 bucket to configure.
+
+### 5a. Public photo domain
+
+Cloudflare Dashboard → **R2 → `wassaa-public` → Settings → Custom Domains → Connect Domain**:
+
+1. Enter `media.wassaadating.com`.
+2. Cloudflare manages the DNS because the zone uses Cloudflare nameservers. If it asks for a record, create the `CNAME` it shows and proxy it as Cloudflare recommends.
+3. Wait for the certificate to become active.
+4. Set the Edge secret:
+
+```bash
+npx supabase secrets set \
+  R2_PUBLIC_BASE_URL="https://media.wassaadating.com" \
+  --project-ref avlbsficfejvwokxkgyl
+```
+
+Existing profile photos were stored as full `pub-…r2.dev` URLs. They keep loading; only new uploads use the custom domain. Re-upload a photo if you want it moved to `media.wassaadating.com`.
+
+Do not use the `r2.dev` URL as the production asset domain. It is a development endpoint and is not a production CDN.
+
+### 5b. Bucket CORS
+
+The app PUTs directly to R2, so both buckets need the new origins. Apply the repo file:
+
+```bash
+npx wrangler login
+npx wrangler r2 bucket cors set wassaa        --file r2-cors.json
+npx wrangler r2 bucket cors set wassaa-public --file r2-cors.json
+npx wrangler r2 bucket cors list wassaa
+npx wrangler r2 bucket cors list wassaa-public
+```
+
+`r2-cors.json` allows GET/HEAD/PUT from:
+
+```text
+https://wassaadating.com
+https://www.wassaadating.com
+https://c2.wassaadating.com
+https://wassaa.vercel.app
+http://localhost:5173
+http://localhost:5174
+http://localhost:4173
+```
+
+If uploads fail only on the custom domain, this is the file to check first. The browser error says "Check the storage CORS policy" for a reason.
+
+Validate the storage path after the secret and CORS are set:
+
+```bash
+node scripts/r2-check.mjs
+```
+
+The script never prints credentials; it performs a signed PUT, reads through `R2_PUBLIC_BASE_URL`, and deletes the test object.
+
+---
+
+## 6. Paystack
+
+Paystack Dashboard → **Settings → API Keys & Webhooks**:
+
+- **Webhook URL** (this does not change with the domain):
+
+```text
+https://avlbsficfejvwokxkgyl.supabase.co/functions/v1/api/billing/webhook
+```
+
+- **Callback URL** / the value passed by the API:
+
+```text
+https://www.wassaadating.com/payment/callback
+```
+
+The API now defaults its fallback to that URL and reads `PAYSTACK_CALLBACK_URL` when set. The static callback page closes the popup; the webhook is the source of truth for fulfillment.
+
+Confirm the live secret has `PAYSTACK_SECRET_KEY`, and that the webhook secret matches the Paystack dashboard. A domain change does not require reissuing keys.
+
+---
+
+## 7. Email, legal and metadata
+
+- Create real mailboxes for `support@wassaadating.com`, `privacy@wassaadating.com` (and optionally `dpo@`) before publishing the legal pages. `legal/site.config.json` now points at them.
+- The app's canonical URL, `og:url`, PWA description and legal website now use `https://www.wassaadating.com`.
+- PostHog does not need a domain allow-list change, but if you later add a reverse proxy, update `VITE_POSTHOG_HOST` and the CSP `connect-src`.
+- Cloudflare/Google/Supabase dashboards are external settings. They are not stored in this repo.
+
+---
+
+## 8. Final smoke checklist
+
+Run from the repo after the deploy and outside settings are done:
+
+```bash
+# 1. Frontend + console
+curl -I https://www.wassaadating.com/
+curl -I https://c2.wassaadating.com/
+curl -I https://c2.wassaadating.com/app.js
+
+# 2. API health and CORS
+curl -s https://avlbsficfejvwokxkgyl.supabase.co/functions/v1/api/health
+curl -i -X OPTIONS 'https://avlbsficfejvwokxkgyl.supabase.co/functions/v1/api/health' \
+  -H 'Origin: https://www.wassaadating.com' \
+  -H 'Access-Control-Request-Method: GET'
+
+# 3. Storage
+node scripts/r2-check.mjs
+```
+
+Then in a browser:
+
+1. Open `https://www.wassaadating.com/`, sign in with Google, and confirm the redirect lands on the new host.
+2. Open `https://c2.wassaadating.com/`, sign in with the owner Google account, and load Personas/Chats.
+3. Upload a profile photo from the member app and confirm the resulting URL starts with `https://media.wassaadating.com/`.
+4. Upload a persona photo from the c2 console and confirm it renders.
+5. Start a Paystack test checkout and confirm it returns to `/payment/callback` and the credit balance updates.
+6. Confirm a confirmation email link returns to `https://www.wassaadating.com/`.
+
+If any step fails, check the matching section above before changing code.

@@ -171,17 +171,17 @@ R2_BUCKET=wassaa
 R2_PUBLIC_BUCKET=wassaa-public
 R2_ACCESS_KEY_ID=...
 R2_SECRET_ACCESS_KEY=...
-R2_PUBLIC_BASE_URL=https://pub-90fd040b0f2f472da193086253476916.r2.dev
+R2_PUBLIC_BASE_URL=https://media.wassaadating.com
 ```
 
-5. **CORS** - the browser PUTs directly to R2, so both buckets need CORS. Apply the local rule set from `backend/r2-cors.json`:
+5. **CORS** - the browser PUTs directly to R2, so both buckets need CORS. Apply the repo rule set from `r2-cors.json`:
 
 ```powershell
-npx wrangler r2 bucket cors set wassaa --file backend/r2-cors.json
-npx wrangler r2 bucket cors set wassaa-public --file backend/r2-cors.json
+npx wrangler r2 bucket cors set wassaa --file r2-cors.json
+npx wrangler r2 bucket cors set wassaa-public --file r2-cors.json
 ```
 
-Add the deployed frontend origin to that JSON before launch. The `r2.dev` address is development-only; use a custom domain in production.
+The file already lists the apex, www, c2 console, old Vercel alias and local dev origins. The `r2.dev` address is development-only; connect a custom public-bucket domain (for example `media.wassaadating.com`) in Cloudflare and set `R2_PUBLIC_BASE_URL` to it for production. See [DOMAINS.md](DOMAINS.md).
 
 6. **Lifecycle** â€” optional but recommended: delete objects under `verification/`
    after 30 days as a belt-and-braces measure behind the immediate purge.

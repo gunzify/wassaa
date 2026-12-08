@@ -13,8 +13,13 @@ http://localhost
 http://localhost:5173
 http://localhost:5174
 http://localhost:4173
-https://wassaa.app
+https://wassaadating.com
+https://www.wassaadating.com
+https://c2.wassaadating.com
+https://wassaa.vercel.app
 ```
+
+`c2.wassaadating.com` is the staff console origin; the member app uses the apex/www origins. Add every origin that actually serves the app. The apex currently 308-redirects to `www`, so both are listed to avoid breaking a preview or a direct link.
 
 Add the callback shown in Supabase Authentication → Providers → Google as an Authorized redirect URI:
 
@@ -22,7 +27,7 @@ Add the callback shown in Supabase Authentication → Providers → Google as an
 https://avlbsficfejvwokxkgyl.supabase.co/auth/v1/callback
 ```
 
-The GIS ID-token exchange in the app uses the Web client ID. Supabase's OAuth provider still uses the client ID and client secret for provider configuration. Never place the client secret in the frontend.
+The GIS ID-token exchange in the app uses the Web client ID. Supabase's OAuth provider still uses the client ID and client secret for provider configuration. Never place the client secret in the frontend. In Google Cloud, also set the OAuth consent screen's authorized domain to `wassaadating.com`.
 
 ## Supabase Auth provider
 
@@ -30,7 +35,7 @@ In Supabase Dashboard → Authentication → Providers → Google:
 
 - Enable Google and enter the Web client ID and client secret.
 - Keep nonce checks enabled.
-- Set the production site URL and exact allowed app redirect/origin URLs in Auth URL Configuration.
+- Set the production **Site URL** to `https://www.wassaadating.com` and allow `https://www.wassaadating.com/**`, `https://wassaadating.com/**`, `https://c2.wassaadating.com/**`, and `http://localhost:5173/**` in Auth URL Configuration.
 - Phone authentication is optional. Enable it and configure the Send SMS hook described in [SUPABASE-EDGE-MIGRATION.md](SUPABASE-EDGE-MIGRATION.md) only if you want members to add a number.
 
 The GIS client ID must also be set as `VITE_GOOGLE_CLIENT_ID` for the frontend build and as `GOOGLE_CLIENT_ID` for the API's public configuration response. Client IDs are public values. Rotate the client secret previously shared in chat.

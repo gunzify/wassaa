@@ -97,7 +97,7 @@ export async function aiReply(input: {
       headers: {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${key}`,
-        'HTTP-Referer': 'https://wassaa.vercel.app',
+        'HTTP-Referer': 'https://www.wassaadating.com',
         'X-Title': 'WASSAA'
       },
       body: JSON.stringify({

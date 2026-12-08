@@ -187,7 +187,7 @@ Termii does not appear in Supabase's native provider dropdown. That is expected:
 
 The web client loads Google Identity Services from `accounts.google.com/gsi/client`, creates a random nonce using Web Crypto, sends the SHA-256 hash to Google, and exchanges the returned ID token plus original nonce with Supabase Auth. The client ID is public and is supplied as `VITE_GOOGLE_CLIENT_ID`; the same client ID is held by Auth/API config. The OAuth client secret belongs only in Supabase Auth provider configuration, never browser code or a `VITE_` variable.
 
-Google Cloud Web OAuth setup needs `https://wassaa.app` (and exact local origins used in development) as Authorized JavaScript origins, and the Supabase callback `https://avlbsficfejvwokxkgyl.supabase.co/auth/v1/callback` as Authorized redirect URI. Supabase provider nonce validation should stay enabled. Google-authenticated users must verify a phone before the Auth trigger links/creates a WASSAA profile.
+Google Cloud Web OAuth setup needs `https://wassaadating.com`, `https://www.wassaadating.com`, `https://c2.wassaadating.com` (the console), `https://wassaa.vercel.app`, and the exact local origins used in development as Authorized JavaScript origins. The Supabase callback `https://avlbsficfejvwokxkgyl.supabase.co/auth/v1/callback` stays the Authorized redirect URI. Supabase provider nonce validation should stay enabled. Google-authenticated users must verify a phone before the Auth trigger links/creates a WASSAA profile.
 
 ### Auth-to-profile linkage
 
@@ -281,7 +281,7 @@ Configured account layout (names/domains are identifiers, not credentials):
 - Private bucket `wassaa`: identity documents/selfies and private chat images.
 - Public bucket `wassaa-public`: profile photos only.
 - Public development domain is configured for the profile bucket. Prefer a custom domain for production; `r2.dev` is a development/testing URL.
-- Browser CORS file: `backend/r2-cors.json` allows GET/PUT/HEAD with `content-type` from `http://localhost:5173`, `http://localhost:3000`, `http://localhost:4173`, `https://wassaa.app`, and `https://wassaa.vercel.app`. The file is the source of truth; apply it to **both** buckets with `npx wrangler r2 bucket cors set <bucket> --file backend/r2-cors.json` and confirm with `cors list`. The Vercel origin was added on 2026-10-26 after testers got "failed to fetch" on uploads from `wassaa.vercel.app` (bucket rules lacked the origin while Edge API CORS already allowed it); the Edge API allow-list itself never needed a change for Vercel (see §12). Keep the file aligned with the actual deployed origins.
+- Browser CORS file: `r2-cors.json` allows GET/HEAD/PUT with any request header from `http://localhost:5173`, `http://localhost:5174`, `http://localhost:4173`, `https://wassaadating.com`, `https://www.wassaadating.com`, `https://c2.wassaadating.com`, and `https://wassaa.vercel.app`. The file is the source of truth; apply it to **both** buckets with `npx wrangler r2 bucket cors set <bucket> --file r2-cors.json` and confirm with `cors list`. The new domain and admin subdomain must be present before uploads work from the production hosts. Keep the file aligned with the actual deployed origins.
 
 Object key namespaces: `photos/<profile-id>/<uuid>.<ext>`, `chat/<profile-id>/<uuid>.<ext>`, `verification/<profile-id>/<uuid>.<ext>`. Accepted content types are JPEG, PNG, WebP. Presigned PUT lasts 300 seconds. Profile photos are persisted as public URLs; chat and verification media are persisted as object keys. Chat reads only return a signed GET after checking the match membership and that the key belongs to one participant. Admin review receives signed GETs to verification media.
 
@@ -307,7 +307,7 @@ Checkout accepts only `premium` and `hyper_premium`. The client sends the plan I
 
 No renewal, subscription expiration, grace period, refund workflow, invoice management, consumable purchase, boost/rewind/incognito/private-introduction delivery, or receipt reconciliation UI is currently complete. Some entitlement flags and old marketing docs mention these future features, but their UI/API fulfillment path is absent. Current plans are one-time purchases and tiers do not expire automatically. `PAYSTACK_SECRET_KEY` was absent at the last `.env` inspection, so checkout cannot work until set in the hosted Edge Function environment and verified in test mode.
 
-The app callback should return to the deployed SPA root (for example `https://wassaa.app/`); there is no dedicated payment callback route. The webhook is the source of truth. The frontend popup flow polls `/billing/activate`; if a popup is blocked, the app redirects the current tab and boot restores tier by fetching entitlements.
+Paystack callbacks should use `https://www.wassaadating.com/payment/callback` (served by the static callback page); `PAYSTACK_CALLBACK_URL` should hold that URL, and the API falls back to it when the secret is absent. The webhook remains the source of truth at `https://avlbsficfejvwokxkgyl.supabase.co/functions/v1/api/billing/webhook`. The frontend popup flow polls `/billing/activate`; if a popup is blocked, the app redirects the current tab and boot restores tier by fetching entitlements.
 
 ## 10. Safety, privacy, and admin operations
 
@@ -369,7 +369,7 @@ Supabase injects project URL and API key material in the hosted Edge runtime. Cu
 
 `TERMII_API_KEY`, `TERMII_SENDER_ID`, optional `TERMII_BASE_URL`, `SEND_SMS_HOOK_SECRET`, `APP_ORIGINS`, `GOOGLE_CLIENT_ID`, `R2_ACCOUNT_ID`, `R2_ENDPOINT`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` or `R2_PRIVATE_BUCKET`, `R2_PUBLIC_BUCKET`, `R2_PUBLIC_BASE_URL`, `PAYSTACK_SECRET_KEY`, and `PAYSTACK_CALLBACK_URL`.
 
-Hosted Edge secrets are separate from local `.env`; adding a value locally does not upload it. Set them in Supabase Dashboard → Edge Function Secrets or via Supabase CLI (`npx supabase login` first — requires the **Owner or Administrator** role, see §8). The repository deploy helper reads only an allowlisted subset from `backend/.env`, creates a temporary filtered env file, uploads it, and deploys `send-sms` + `api`. It checks for a `--credentials-rotated` acknowledgement and refuses to deploy if required entries are empty, the SMS hook secret has an invalid format, buckets are the same, or public/callback URLs are not HTTPS. For R2-only re-uploads (after credential rotation) use `node scripts/set-r2-secrets.mjs`.
+Hosted Edge secrets are separate from local `.env`; adding a value locally does not upload it. Set them in Supabase Dashboard → Edge Function Secrets or via Supabase CLI (`npx supabase login` first — requires the **Owner or Administrator** role, see §8). The repository deploy helper reads only an allowlisted subset from the root `.env`, creates a temporary filtered env file, uploads it, and deploys `send-sms` + `api`. It checks for a `--credentials-rotated` acknowledgement and refuses to deploy if required entries are empty, the SMS hook secret has an invalid format, buckets are the same, or public/callback URLs are not HTTPS. For R2-only re-uploads (after credential rotation) use `node scripts/set-r2-secrets.mjs`.
 
 **Hosted secret inventory (inspected 2026-10-25 via `supabase secrets list`, values are returned as hashes only):**
 
@@ -429,7 +429,7 @@ These are implementation gaps, not hidden features:
 - **Monetization:** paid tiers are one-time prices in the active API. No subscriptions/expiry/renewals/refunds; no boosts or consumables; several returned entitlement flags are not wired into product behavior.
 - **Operations:** no confirmed monitoring/alerts, backups/restore drill, incident runbook, support staffing, abuse staffing, production load test, or concurrency estimate.
 - **Client/UX:** mandatory onboarding routing/back behavior and persisted drafts are implemented in source. No React Router/deep-link route table; some component files are not wired. Full accessibility, visual, cross-browser/mobile and device-location QA remain.
-- **Infrastructure:** the PWA is hosted on Vercel at `https://wassaa.vercel.app` (hosting lives in the Vercel dashboard, not in repository code; `https://wassaa.app` remains in the API/R2 allow-lists as the intended production origin). R2 bucket CORS was updated to include the Vercel origin on 2026-10-26 (§8) after tester upload failures. Google OAuth origins must match the final domains — confirm the Vercel domain is added to the Google Cloud OAuth authorized origins before relying on Google sign-in there.
+- **Infrastructure:** the PWA is hosted on Vercel at `https://www.wassaadating.com` (apex `wassaadating.com` 308-redirects to `www`), and the staff console is served at `https://c2.wassaadating.com` by the same project via host rewrites to `/admin/`. The old `https://wassaa.vercel.app` deployment alias remains a fallback. `APP_ORIGINS` and the R2 CORS file must include the apex, www, c2 and old Vercel origins. Google OAuth origins must match the same hosts — see `docs/DOMAINS.md`.
 
 The older `docs/IMPLEMENTATION-PLAN.md`, `docs/MONETIZATION-ECONOMY.md`, and parts of `README.md` include planned or legacy content (monthly subscriptions, verification charges, boost/consumable products, voice notes, Express API as primary, native apps, PostGIS, future features). These are **not authoritative implemented behavior** where they conflict with active code and this KB. In particular, `frontend/src/data/monetizationData.ts` is a PRD/proposal artifact and its plan period/features are not the server catalog. Check active Edge API and SQL migrations for actual behavior.
 
@@ -1294,3 +1294,41 @@ handing over the moderation surface.
 - **Not changed:** the hosted SMS provider still has to deliver non-Nigerian
   numbers; email/Google remain the primary identity path. The 65-persona
   curated deck still has 9 face-blocked picks awaiting licensed photos.
+
+## 2026-12-08 — Custom domain and staff subdomain
+
+- **Production hosts:** the member app is served at `https://www.wassaadating.com`
+  (apex `https://wassaadating.com` currently 308-redirects to www). The old
+  `https://wassaa.vercel.app` alias remains a fallback.
+- **`c2.wassaadating.com` is now a Vercel domain on the `wassaa` project.** DNS is
+  still external: Cloudflare needs an `A c2` record pointing at `76.76.21.21`
+  (DNS-only until Vercel issues the certificate). The c2 host is rewritten by
+  `frontend/vercel.json` to `/admin/`, so the same deployment serves the staff
+  console without a second build.
+- **Console assets are relative** (`./app.js`, `./styles.css`), so the console
+  works at `/admin/` on the main host and at the c2 root. The c2 rewrite handles
+  both `/` and the asset paths.
+- **API defaults now name the new hosts.** `supabase/functions/api/index.ts` has
+  `PRODUCTION_ORIGIN=https://www.wassaadating.com`; its default allow-list covers
+  apex, www, c2 and the old Vercel alias; the Paystack fallback is
+  `https://www.wassaadating.com/payment/callback`. `ai.ts` sends the new referer.
+- **Storage CORS moved to `r2-cors.json`** at the repo root (the old
+  `backend/r2-cors.json` no longer exists). It lists apex, www, c2, old Vercel and
+  local dev origins for GET/HEAD/PUT on both buckets.
+- **Metadata/legal:** canonical URL and `og:url` are
+  `https://www.wassaadating.com/`; the PWA description/lang and legal website
+  were updated. Legal contact addresses now use `@wassaadating.com` and the
+  mailboxes still need to be created.
+- **Deployed 2026-12-08:** Vercel production was rebuilt; `www.wassaadating.com`
+  serves the new canonical/OG tags and `/admin/` loads the relative assets.
+  `c2.wassaadating.com` is attached to the project but has no DNS record yet.
+  The live API preflight still returns `Access-Control-Allow-Origin:
+  https://wassaa.app`; the hosted `APP_ORIGINS` secret must be updated by an
+  Owner/Administrator (the current CLI login gets 403 on secrets set/deploy).
+  The repo's API now unions its production defaults with `APP_ORIGINS` so the
+  next successful function deploy cannot regress.
+- **External settings still required (owner/admin):** add c2 DNS; set hosted
+  Edge secrets `APP_ORIGINS` and `PAYSTACK_CALLBACK_URL`; add the new origins to
+  Google OAuth and Supabase Auth; connect the R2 public custom domain
+  (`media.wassaadating.com`) and apply the CORS file; configure Paystack's
+  callback/webhook. Runbook: [`docs/DOMAINS.md`](docs/DOMAINS.md).

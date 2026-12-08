@@ -82,7 +82,7 @@ npm run deploy:supabase  # deploy the api Edge Function
 Email is the primary sign-in method and the email address must be confirmed; Google is the alternative. Phone verification is optional and lives in Profile & Settings.
 
 - **Email provider** — enabled by default. Sign-up uses email + password, then the Supabase confirmation link; older OTP helpers remain in the client but are not the primary flow. Customise **Authentication → Email Templates → Confirm signup** for the brand.
-- **Site URL and redirect allow-list** — set **Authentication → URL Configuration** to the deployed origin (for example `https://wassaa.vercel.app`) and add the local dev origin (`http://localhost:5173`) so the confirmation link returns to the app.
+- **Site URL and redirect allow-list** — set **Authentication → URL Configuration** to the canonical origin (`https://www.wassaadating.com`) and allow `https://www.wassaadating.com/**`, `https://wassaadating.com/**`, `https://c2.wassaadating.com/**`, and `http://localhost:5173/**` so confirmation links return to the right host. Full instructions: [`docs/DOMAINS.md`](docs/DOMAINS.md).
 - **Google** — follow [`docs/GOOGLE-SIGN-IN.md`](docs/GOOGLE-SIGN-IN.md); a Google account no longer needs a phone number.
 - **Phone (optional)** — needs an SMS provider plus the Send SMS hook. Without it, the optional phone step reports that the code could not be sent; nothing else depends on it.
 - **Custom SMTP** — the built-in mailer is rate-limited to a few messages per hour. Configure a provider before real traffic.
@@ -95,7 +95,7 @@ The API is a Supabase Edge Function in [`supabase/functions/api`](supabase/funct
 
 ### Object storage (Cloudflare R2)
 
-Set the `R2_*` variables from [docs/GETTING-KEYS.md](docs/GETTING-KEYS.md) to upload ID documents, selfies and photos straight from the browser. Use a private bucket for verification material and a separate public bucket for profile photos. Without private bucket credentials the API falls back to data-URLs in the database (development only); profile photo uploads also require the public bucket and its asset domain.
+Set the `R2_*` variables from [docs/GETTING-KEYS.md](docs/GETTING-KEYS.md) to upload ID documents, selfies and photos straight from the browser. Use a private bucket for verification material and a separate public bucket for profile photos. Without private bucket credentials the API falls back to data-URLs in the database (development only); profile photo uploads also require the public bucket and its asset domain. For production, connect a custom R2 asset domain (for example `media.wassaadating.com`), set `R2_PUBLIC_BASE_URL` to it, and apply [`r2-cors.json`](r2-cors.json) to both buckets.
 
 ### Hardening already in place
 
@@ -108,7 +108,7 @@ Every secret belongs to the Edge Function; set hosted secrets with `npx supabase
 | Service | Hosted Edge secrets | Behaviour without them |
 |---|---|---|
 | Supabase | `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` | Injected automatically by hosted Supabase; required for auth and database access |
-| Origin allow-list | `APP_ORIGINS` | Defaults to the local/production origins in the function; set it for new domains |
+| Origin allow-list | `APP_ORIGINS` | Must list `https://www.wassaadating.com`, `https://wassaadating.com`, `https://c2.wassaadating.com`, the old Vercel alias and localhost. The currently deployed function still returns the old `https://wassaa.app` header, so update the hosted secret before relying on API calls from the new domain. |
 | R2 media | `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_ENDPOINT`, `R2_PRIVATE_BUCKET`, `R2_PUBLIC_BUCKET`, `R2_PUBLIC_BASE_URL` | Upload/photo endpoints return "storage is not configured" |
 | SMS / OTP | Termii/Twilio secrets plus the Supabase Send SMS hook; optional | Email OTP and Google still work; the phone step reports it could not send |
 | Payments | `PAYSTACK_SECRET_KEY`, `PAYSTACK_WEBHOOK_SECRET`, `PAYSTACK_CALLBACK_URL` | Billing endpoints return "payments are not configured" |
@@ -124,6 +124,7 @@ Identity review is manual: a member submits an ID and selfie for moderator revie
 ## Documentation
 
 - [Knowledge base](knowledgebase.md) — canonical architecture, contracts, invariants and change history.
+- [Custom domains](docs/DOMAINS.md) — Vercel, DNS, Supabase Auth, Google, R2 and Paystack for `wassaadating.com` + `c2.wassaadating.com`.
 - [Audit — 2026-12-06](docs/AUDIT-2026-12-06.md) — current state, gaps, risks and the prioritised roadmap.
 - [Moderator console](docs/moderators.md) — roles, persona assignment, thread leases and escalation.
 - [Global readiness](docs/GLOBAL-READINESS.md) — what still blocks a US/EU launch.

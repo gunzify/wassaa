@@ -30,8 +30,8 @@ In Supabase Dashboard → Authentication → Providers → Google:
 - Put the Web OAuth client ID and client secret in the provider fields.
 - Keep nonce validation enabled and require email unless the product explicitly decides otherwise.
 - In Google Cloud Console, add the Supabase callback shown in the provider settings (`https://avlbsficfejvwokxkgyl.supabase.co/auth/v1/callback`) as an **Authorized redirect URI**.
-- Add the deployed app origin (for example `https://wassaa.app`) as an **Authorized JavaScript origin**. Add each local Vite origin used for development, such as `http://localhost:5173` or `http://localhost:5174`.
-- Configure Supabase Auth URL settings with the production site URL and narrowly scoped redirect URLs.
+- Add the deployed app origins as **Authorized JavaScript origins**: `https://wassaadating.com`, `https://www.wassaadating.com`, `https://c2.wassaadating.com`, and `https://wassaa.vercel.app`. Add each local Vite origin used for development, such as `http://localhost:5173` or `http://localhost:5174`.
+- Configure Supabase Auth URL settings with Site URL `https://www.wassaadating.com` and narrowly scoped redirect URLs for `https://www.wassaadating.com/**`, `https://wassaadating.com/**`, `https://c2.wassaadating.com/**`, and `http://localhost:5173/**`.
 
 Never put the Google client secret or Supabase service role key in frontend environment variables. The Google client secret shared during setup should be rotated before launch.
 
@@ -39,13 +39,13 @@ The app's web Google button uses Google Identity Services and exchanges its ID t
 
 ## Termii OTP delivery
 
-Keep deployment credentials in the ignored `backend/.env`; never commit them or pass secret values as command-line arguments. The deployment helper checks the required fields, writes only Edge Function secrets to a short-lived temporary env file, uploads that file, then deploys both functions:
+Keep deployment credentials in the ignored root `.env`; never commit them or pass secret values as command-line arguments. The deployment helper checks the required fields, writes only Edge Function secrets to a short-lived temporary env file, uploads that file, then deploys both functions:
 
 ```sh
 npm run deploy:supabase -- --credentials-rotated
 ```
 
-Before running the helper, set `APP_ORIGINS`, `SEND_SMS_HOOK_SECRET`, `PAYSTACK_SECRET_KEY`, and a production HTTPS `PAYSTACK_CALLBACK_URL` in `backend/.env`; it refuses to deploy if any required field is missing. Use the app root as the callback URL (for example `https://wassaa.app/`), since the SPA does not define a separate payment callback route. The `--credentials-rotated` flag confirms that the Termii and R2 credentials previously exposed in chat have been replaced. The helper never prints secret values and excludes unrelated legacy backend credentials from the uploaded Edge secrets.
+Before running the helper, set `APP_ORIGINS`, `SEND_SMS_HOOK_SECRET`, `PAYSTACK_SECRET_KEY`, and a production HTTPS `PAYSTACK_CALLBACK_URL` in the root `.env`; it refuses to deploy if any required field is missing. Use `https://www.wassaadating.com/payment/callback` for the callback (the API appends `/payment/callback` when the secret is absent), with `APP_ORIGINS=https://wassaadating.com,https://www.wassaadating.com,https://c2.wassaadating.com,https://wassaa.vercel.app,http://localhost:5173,http://localhost:5174,http://localhost:4173`. The `--credentials-rotated` flag confirms that the Termii and R2 credentials previously exposed in chat have been replaced. The helper never prints secret values and excludes unrelated legacy backend credentials from the uploaded Edge secrets.
 
 Create a Supabase Auth hook secret using the format required by Supabase's Send SMS Hook settings, store it as `SEND_SMS_HOOK_SECRET`, and configure Authentication → Hooks → Send SMS to call:
 
