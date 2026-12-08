@@ -8,6 +8,7 @@
     "build:frontend": "npm --prefix frontend run build",
     "typecheck": "npm --prefix frontend run typecheck",
     "smoke": "node scripts/e2e-smoke.mjs",
+    "migrate:public-media": "node scripts/migrate-public-media-urls.mjs",
     "deploy:supabase": "node scripts/deploy-supabase.mjs"
   },
   "dependencies": {

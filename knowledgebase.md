@@ -67,6 +67,7 @@ React + Vite PWA (frontend/)
 | `scripts/admin-smoke.mjs` | Integrity-console live smoke test: allowlist gate, verification queue (approve/reject), report + DM review context, restrict/ban/lift with member-side enforcement, appeals (grant/deny), persona editing and the audit trail. Temporarily allowlists a QA admin, then removes every row and R2 object it created. `node scripts/admin-smoke.mjs` (`--keep` leaves fixtures for inspection). |
 | `scripts/set-r2-secrets.mjs` | Uploads only the `R2_*` values from `backend/.env` as hosted Edge Function secrets via a mode-0600 temp file (values never printed, temp file removed). Run after rotating R2 credentials, then redeploy `api`. Needs the Owner/Administrator CLI login. |
 | `scripts/r2-check.mjs` | Validates the local R2 config without printing values: key presence/format, signed PUT→GET→DELETE round-trips on the private and public buckets, and an unsigned GET through `R2_PUBLIC_BASE_URL`. Test objects are removed afterwards. |
+| `scripts/migrate-public-media-urls.mjs` | Rewrites public profile-photo URLs from the old `r2.dev` host to `media.wassaadating.com` in `profiles.photos`. Dry-run by default, verifies every new URL, writes a JSON backup before `--apply`, and supports `--rollback`. Does not touch private chat/verification keys. |
 | `backend/src/` | Legacy Express API, business logic, memory/Postgres stores, security middleware, and the old admin API. |
 | `backend/admin-panel/` | Older key-based HTML admin console for the Express API. Not the current Supabase admin UI. |
 | `backend/migrations/` | Legacy Express/Postgres migration files. They are **not** a replacement for `supabase/migrations/` in the active Supabase deployment. |
@@ -282,10 +283,12 @@ Configured account layout (names/domains are identifiers, not credentials):
 
 - Private bucket `wassaa`: identity documents/selfies and private chat images.
 - Public bucket `wassaa-public`: profile photos only.
-- The profile bucket still uses Cloudflare's Public Development URL (`https://pub-90fd040b0f2f472da193086253476916.r2.dev`) as `R2_PUBLIC_BASE_URL`. It is rate-limited and not a production CDN; connect `media.wassaadating.com` and switch the secret before launch. Existing profile rows contain full `r2.dev` URLs, so do not disable the development URL until those rows are migrated.
+- The public bucket now has the custom domain `https://media.wassaadating.com`; a live object returns `200 image/jpeg` there. The root path returns 404, which is normal for a bucket with no root object.
+- On 2026-12-08, `scripts/migrate-public-media-urls.mjs` rewrote 783 `profiles` rows / 1,582 photo references / 556 unique URLs from the old `r2.dev` host to `media.wassaadating.com`. All new URLs verified 200, and a re-scan found 0 old references. Backup: `backups/public-media-urls-2026-12-08T14-02-02-712Z.json`; the script supports `--rollback`.
+- The **local** `.env` now has `R2_PUBLIC_BASE_URL=https://media.wassaadating.com`. The **hosted** secret is still pending because the current CLI login gets 403; set it in the Supabase Dashboard. Until then, new uploads still return `r2.dev` URLs. Keep the Public Development URL enabled until one new upload is confirmed on the custom domain.
 - Browser CORS file: `r2-cors.json` allows GET/HEAD/PUT with any request header from `http://localhost:5173`, `http://localhost:5174`, `http://localhost:4173`, `https://wassaadating.com`, `https://www.wassaadating.com`, `https://c2.wassaadating.com`, and `https://wassaa.vercel.app`. The file is the source of truth; it was applied to **both** buckets on 2026-12-08 and verified with `cors list`. Re-apply after adding an origin: `npx wrangler r2 bucket cors set <bucket> --file r2-cors.json`. Keep the file aligned with the actual deployed origins.
 
-Object key namespaces: `photos/<profile-id>/<uuid>.<ext>`, `chat/<profile-id>/<uuid>.<ext>`, `verification/<profile-id>/<uuid>.<ext>`. Accepted content types are JPEG, PNG, WebP. Presigned PUT lasts 300 seconds. Profile photos are persisted as public URLs; chat and verification media are persisted as object keys. Chat reads only return a signed GET after checking the match membership and that the key belongs to one participant. Admin review receives signed GETs to verification media.
+Object key namespaces: `photos/<profile-id>/<uuid>.<ext>`, `personas/<name>.<ext>` (curated persona faces), `chat/<profile-id>/<uuid>.<ext>`, `verification/<profile-id>/<uuid>.<ext>`. Accepted content types are JPEG, PNG, WebP. Presigned PUT lasts 300 seconds. Profile photos are persisted as public URLs; chat and verification media are persisted as object keys. Chat reads only return a signed GET after checking the match membership and that the key belongs to one participant. Admin review receives signed GETs to verification media.
 
 The upload signer validates declared content type and byte count (photo/chat max 6 MiB, ID/selfie max 10 MiB) but does not inspect the uploaded file's actual decoded type, malware, EXIF, liveness, or image content. `preparePhoto()` compresses ordinary app uploads, but direct API calls still rely on R2 bucket and signer configuration. Configure CORS on both buckets and keep the private bucket private.
 
@@ -1328,6 +1331,13 @@ handing over the moderation surface.
   local dev origins for GET/HEAD/PUT on both buckets. The file was applied to
   `wassaa` and `wassaa-public` on 2026-12-08 after `wrangler login` and verified
   with `cors list`.
+- **Public media URL migration (2026-12-08):** `media.wassaadating.com` is live
+  on `wassaa-public`; a real object returned `200 image/jpeg` on both the custom
+  domain and `r2.dev` with the same bytes. `scripts/migrate-public-media-urls.mjs`
+  verified 556 unique URLs and rewrote 1,582 references across 783 `profiles`
+  rows; a re-scan found 0 old URLs. The local `.env` now points at the custom
+  domain. The hosted `R2_PUBLIC_BASE_URL` secret still needs an Owner/Admin
+  (CLI 403), so new uploads remain on `r2.dev` until it is set.
 - **Metadata/legal:** canonical URL and `og:url` are
   `https://www.wassaadating.com/`; the PWA description/lang and legal website
   were updated. Legal contact addresses now use `@wassaadating.com` and the
@@ -1344,7 +1354,7 @@ handing over the moderation surface.
   so the next successful function deploy cannot regress.
 - **External settings still required (owner/admin):** set hosted Edge secrets
   `PAYSTACK_CALLBACK_URL` and `R2_PUBLIC_BASE_URL`; add the new origins to
-  Google OAuth and Supabase Auth; connect the R2 public custom domain
-  (`media.wassaadating.com`), migrate existing `r2.dev` URLs, then disable the
-  development URL; configure Paystack's callback/webhook; create the legal
-  mailboxes. Runbook: [`docs/DOMAINS.md`](docs/DOMAINS.md).
+  Google OAuth and Supabase Auth; after one new upload returns a
+  `media.wassaadating.com` URL, disable the R2 Public Development URL; configure
+  Paystack's callback/webhook; create the legal mailboxes. Runbook:
+  [`docs/DOMAINS.md`](docs/DOMAINS.md).

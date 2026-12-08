@@ -177,14 +177,29 @@ npx supabase secrets set \
 
 The `https://pub-90fd040b0f2f472da193086253476916.r2.dev` URL on the bucket settings page is Cloudflare's **Public Development URL**. It is rate-limited, uncached, and not intended for production traffic. Keep it only as a temporary fallback.
 
-Existing profile photos were stored as full `pub-…r2.dev` URLs. They keep loading; only new uploads use the custom domain. **Do not disable the Public Development URL** until those rows are migrated, or every existing `r2.dev` photo will break. Once `media.wassaadating.com` is live:
+`media.wassaadating.com` is live on the same bucket. A real object returns `200 image/jpeg` on the custom domain, and `https://media.wassaadating.com/` itself returns 404 because there is no object at the bucket root — that 404 is normal.
 
-1. Set `R2_PUBLIC_BASE_URL` as above.
-2. Re-upload photos, or bulk-replace the stored prefix in the profile photo columns.
-3. Confirm old and new images load.
-4. Then disable the Public Development URL.
+The existing DB URL prefix has been migrated. On **2026-12-08**, `scripts/migrate-public-media-urls.mjs` verified and rewrote:
 
-Do not use the `r2.dev` URL as the production asset domain. It is a development endpoint and is not a production CDN.
+- 783 profiles
+- 1,582 `profiles.photos` URL references
+- 556 unique objects
+- 0 old `r2.dev` references remain
+- backup: `backups/public-media-urls-2026-12-08T14-02-02-712Z.json`
+
+Run it in dry-run first after any future domain move:
+
+```bash
+node scripts/migrate-public-media-urls.mjs
+node scripts/migrate-public-media-urls.mjs --apply
+node scripts/migrate-public-media-urls.mjs --rollback backups/<file>.json
+```
+
+The script only rewrites `profiles.photos` URLs on the old public host. It does not copy or delete objects, does not touch private chat/verification keys, and aborts before writing if any new URL fails HTTP verification. The root `.env` now points `R2_PUBLIC_BASE_URL` at `https://media.wassaadating.com`.
+
+**Hosted secret is still pending.** The current CLI login gets 403 on Supabase secrets, so `R2_PUBLIC_BASE_URL` must be set in **Supabase Dashboard → Edge Functions → Secrets** (or Project Settings → Edge Functions → Secrets) by an Owner/Administrator. Until it is changed, *new* uploads still return an `r2.dev` public URL even though existing photos now use the custom domain.
+
+After the hosted secret is set and one new upload returns a `media.wassaadating.com` URL, the Public Development URL can be disabled. Do not disable it before that test.
 
 ### 5b. Bucket CORS
 
