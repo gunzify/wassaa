@@ -1358,3 +1358,31 @@ handing over the moderation surface.
   `media.wassaadating.com` URL, disable the R2 Public Development URL; configure
   Paystack's callback/webhook; create the legal mailboxes. Runbook:
   [`docs/DOMAINS.md`](docs/DOMAINS.md).
+
+## 2026-12-17 - NPC profile-detail service mismatch
+
+- **Root cause:** all 800 seeded NPCs had `privacy.serviceVisibility='matches'`,
+  so `profileForViewer(..., mutual=false)` stripped `service` during discovery
+  and the expanded profile. `frontend/src/lib/profile-display.ts` then fell back
+  to a hardcoded `Nigerian Police Force` label for every Police profile,
+  regardless of the backend country or service.
+- **Frontend fix:** removed the hardcoded Nigerian fallback. Legacy raw
+  `'Police'` values now render as `Police service`; hidden or missing service
+  fields use neutral category labels (`Armed forces`, `Police service`,
+  `Paramilitary service`). Member privacy settings are unchanged.
+- **NPC data fix:** set `privacy.serviceVisibility='public'` on all 800 NPC
+  profiles. Backups: `backups/npc-service-visibility-2026-12-17T10-27-12-488Z.json`
+  and `backups/npc-service-visibility-2026-12-17T10-29-17-276Z.json`.
+  `npm run npc:service-visibility -- --apply` is idempotent; rollback with
+  `node scripts/npc-service-visibility.mjs --rollback <backup.json>`.
+- **Seed persistence:** migration `20261217000000_npc_public_service.sql` was
+  applied to the live database (`npc_public_service` recorded). It updates
+  existing NPCs and changes `wassaa_seed_npcs` to insert
+  `serviceVisibility: 'public'`, so reseeding cannot reintroduce the mismatch.
+- **Verified:** the live `/discovery` response for the active Brazilian NPC
+  `Cecília Pereira` now returns `countryCode: BR`, `service: Brazilian Army`,
+  `orgRole: officer`, and `privacy.serviceVisibility: public`; the expanded
+  profile uses the same payload. `npm run typecheck` and
+  `npm run build:frontend` pass. No `Nigerian Police Force` fallback remains in
+  `profile-display.ts`; the remaining occurrences are country-specific picker
+  options in `frontend/src/data/countries.ts`.

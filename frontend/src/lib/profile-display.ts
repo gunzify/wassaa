@@ -40,7 +40,7 @@ export function cadreShort(role?: 'officer' | 'soldier'): string | null {
 /**
  * The line directly beneath the name.
  *
- * - Military: "Nigerian Army · Commissioned officer" once affiliation is visible.
+ * - Military: "Brazilian Army · Commissioned officer" once affiliation is visible.
  * - Police / paramilitary: the service or organisation only — no cadre.
  * - Civilian: job title, with employer when there is one.
  */
@@ -48,7 +48,7 @@ export function cadreShort(role?: 'officer' | 'soldier'): string | null {
 function displayService(raw: string | null | undefined): string | null {
   if (!raw || raw === 'None') return null;
   if (raw === 'Military') return 'Armed forces';
-  if (raw === 'Police') return 'Nigerian Police Force';
+  if (raw === 'Police') return 'Police service';
   if (raw === 'Paramilitary') return 'Paramilitary service';
   return raw;
 }
@@ -63,7 +63,7 @@ export function affiliationLine(profile: ProfileLike): string {
   }
 
   if (profile.professionCategory === 'Police') {
-    return service || 'Nigerian Police Force';
+    return service || 'Police service';
   }
 
   if (profile.professionCategory === 'Paramilitary') {
@@ -107,7 +107,7 @@ export function nameLine(profile: Pick<UserProfile, 'name' | 'age'>): string {
   return profile.age ? `${profile.name}, ${profile.age}` : profile.name;
 }
 
-/** "Nigerian Army" → "Army"; anything unrecognised keeps its own name. */
+/** "Brazilian Army" → "Army"; anything unrecognised keeps its own name. */
 function branchName(service: string | null): string | null {
   if (!service) return null;
   if (/army/i.test(service)) return 'Army';
