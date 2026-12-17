@@ -1387,3 +1387,43 @@ handing over the moderation surface.
   `npm run build:frontend` pass. No `Nigerian Police Force` fallback remains in
   `profile-display.ts`; the remaining occurrences are country-specific picker
   options in `frontend/src/data/countries.ts`.
+
+## 2026-12-17 - Worldwide age-first discovery (location removed)
+
+- **Removed from UI:** Onboarding no longer requests browser geolocation or
+  shows a distance preference; Settings no longer shows a distance toggle,
+  radius slider or saved-location controls, and now exposes `Show me`
+  (Men/Women/Everyone) beside the age range. Explore says "worldwide"; profile
+  detail no longer renders a distance band. `Permissions-Policy` now sets
+  `geolocation=()`. City/state/country remain profile fields only.
+- **Removed from discovery:** `supabase/functions/api/index.ts` no longer passes
+  city/radius to discovery, no longer computes distance bands, and
+  `PATCH /me/preferences` ignores stale `maxDistanceKm`. Migration
+  `20261217010000_global_age_discovery.sql` replaces `wassaa_discovery` with
+  the same nine-argument signature; `p_city` and `p_max_distance_km` are
+  accepted and ignored. Migration `20261217011000_age_fallback_ordering.sql`
+  orders empty-range fallback by closest age, oldest first, before real/NPC
+  mixing.
+- **Filter contract:** the viewer's chosen gender and age range are applied
+  worldwide (plus optional profession/service query filters). Hidden reciprocal
+  preferences no longer filter the deck. If no one is inside the exact age
+  range, the closest ages are returned; asking for an older range than the pool
+  starts with the oldest available profiles.
+- **Verified locally:** `npm run typecheck` and `npm run build:frontend` pass.
+  Direct RPC checks returned women 30-55 from DE/US/IT and men 30-55 from
+  NG/US/AU/IT/ZA while passing `p_city=Lagos` and `p_max_distance_km=100`;
+  fallback `women 45-55` led with ages 44, 44, 43, and `men 45-60` led with
+  44, 43, 42. The live QA `/discovery` check with a Lagos viewer and a saved
+  100 km radius returned 8 women aged 30-55 across DE/US/IT (5,195-16,305 km
+  away), confirming the old deployed API revision is neutralized by the new
+  RPC. The temporary QA account was deleted.
+- **Deployed/frontend:** commit `ddb0a25` plus the Permissions-Policy follow-up.
+  `https://www.wassaadating.com` and `https://wassaa.vercel.app` serve
+  `assets/index-C1Y2s5jA.js`; the bundle contains the worldwide copy and not the
+  old distance/location controls. `https://c2.wassaadating.com/` remains 200.
+- **Still pending:** the repo `api` Edge Function source is not yet deployed
+  (hosted revision remains `moderators-2026-11-18`; owner/admin required). The
+  live API still stores `maxDistanceKm` if an old client sends it and still
+  returns `distanceKm`, but the new RPC ignores it and the new frontend drops
+  it. `scripts/e2e-smoke.mjs` still asserts the removed location/radius
+  behavior and should be updated when the API function is next deployed.
