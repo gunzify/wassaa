@@ -51,7 +51,6 @@ export interface MatchPreferences {
   gender: 'men' | 'women' | 'everyone';
   minAge: number;
   maxAge: number;
-  maxDistanceKm?: number;
   openToRelocation?: boolean;
 }
 
@@ -94,10 +93,6 @@ export interface UserProfile {
   countryCode?: string;
   neighborhood?: string;
   hometown?: string;
-  distanceKm?: number;
-  /** Only submitted by the member to the API; never returned as raw coordinates. */
-  locationCoordinates?: { latitude: number; longitude: number } | null;
-  hasPreciseLocation?: boolean;
   bio: string;
   photos: string[];
   interests: string[];

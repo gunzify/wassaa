@@ -184,7 +184,6 @@ export const ProfileDetailScreen: React.FC<ProfileDetailScreenProps> = ({
                 <p className="mt-1 flex items-center gap-1.5 text-[0.8125rem] text-white/70">
                   <MapPin className="h-3.5 w-3.5 text-white/55" />
                   {locationLine(profile)}
-                  {profile.distanceKm !== undefined ? ` · ${profile.distanceKm} km` : ''}
                 </p>
               )}
             </div>

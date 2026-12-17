@@ -60,7 +60,7 @@ export const FULL_PRD_DOCUMENT = {
     primaryAudience: 'Adults across professions, including uniformed services and civilian professions',
     commercialModel: 'One-time verification fee, Free/Premium/Hyper Premium memberships, optional consumable purchases'
   },
-  executiveSummary: `WASSAA is a verified, profession-aware dating platform for adults. It supports serious relationships, long-term partnership or marriage, casual dating and discreet connections. Members can discover all professions or filter by profession, service, location and other preferences. Uniformed service members can choose whether to disclose their service affiliation and rank. The platform must never expose hidden rank or service details merely because a member has paid for a higher tier.
+  executiveSummary: `WASSAA is a verified, profession-aware dating platform for adults. It supports serious relationships, long-term partnership or marriage, casual dating and discreet connections. Members can discover all professions worldwide or filter by gender, age range, profession and service. Uniformed service members can choose whether to disclose their service affiliation and rank. The platform must never expose hidden rank or service details merely because a member has paid for a higher tier.
 
 WASSAA will launch across Nigeria rather than only Lagos and Abuja. Its first release includes account creation, identity verification, profession directory, profile creation, discovery, likes, mutual matching, text chat, images, voice notes, reporting, blocking, subscriptions, payment reconciliation and a secure admin portal. A consent-based Private Introduction is a Hyper Premium feature, subject to explicit recipient controls and store-policy review.`,
   principles: [
@@ -84,7 +84,7 @@ WASSAA will launch across Nigeria rather than only Lagos and Abuja. Its first re
 4. Profession: Searchable taxonomy across Military, Police, Paramilitary, Healthcare, Education, Engineering, Business, etc.
 5. Service & Rank: Optional uniformed service selection (Army, Navy, Air Force, Police, NSCDC, FRSC, Immigration, Customs).
 6. Intentions: Long-term relationship, Marriage, Casual dating, or Discreet connections.
-7. Discovery preferences: Age range, location radius, and profession discovery preferences.
+7. Discovery preferences: Gender, age range, and profession discovery preferences. Discovery is worldwide; no location or distance filter is applied.
 8. Complete Profile: Display name, profile photo, bio, and interest tags.
 9. Identity Verification: Upload valid Government ID (e.g. NIN, Passport) + Live Biometric Selfie. Zero-storage policy guarantees ID images are processed in-memory and immediately destroyed.
 10. Activation: Successful verification and one-time ₦1,500 verification fee activates full discovery.`

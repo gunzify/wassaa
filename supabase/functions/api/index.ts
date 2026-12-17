@@ -1,7 +1,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { DeleteObjectCommand, DeleteObjectsCommand, GetObjectCommand, ListObjectsV2Command, PutObjectCommand, S3Client } from 'npm:@aws-sdk/client-s3@3';
 import { getSignedUrl } from 'npm:@aws-sdk/s3-request-presigner@3';
-import { ageAt, greatCircleDistanceKm, isOnboardingComplete } from './domain.ts';
+import { ageAt, isOnboardingComplete } from './domain.ts';
 import { tickMatch, tickUserThreads } from './npc.ts';
 import { notificationsRoute } from './notifications.ts';
 
@@ -180,7 +180,7 @@ function isReachableProfile(p: Row): boolean {
     && (p.npc?.photoState ?? 'ready') !== 'awaiting_upload';
 }
 
-function profileForViewer(p: Row, viewerId: string, mutual = false, distanceKm?: number) {
+function profileForViewer(p: Row, viewerId: string, mutual = false) {
   const privacy = p.privacy || DEFAULT_PRIVACY;
   // Q&A cards: real members keep them in the prompts column; seeded personas
   // keep them inside persona.prompts ({ q, a } shape).
@@ -213,7 +213,6 @@ function profileForViewer(p: Row, viewerId: string, mutual = false, distanceKm?:
     // duty station follows the same visibility control as the service itself.
     dutyStation: privacy.serviceVisibility === 'private' || (privacy.serviceVisibility === 'matches' && !mutual) ? undefined : p.duty_station || undefined,
     city: p.city || '', state: p.state || '', countryCode: p.country_code || 'NG', bio: p.bio || '', photos: p.photos || [], interests: p.interests || [],
-    ...(distanceKm != null ? { distanceKm } : {}),
     datingGoal: p.dating_goal || undefined, matchPreferences: p.match_preferences || undefined,
     ...(prompts.length ? { prompts } : {}),
     ...(lifestyle ? { lifestyle } : {}),
@@ -1984,13 +1983,9 @@ Deno.serve(async (req) => {
     if (path === '/me/preferences' && req.method === 'PATCH') {
       const b = await getBody(); const minAge = Math.min(80, Math.max(18, Number(b.minAge) || 18)), maxAge = Math.min(99, Math.max(18, Number(b.maxAge) || 60));
       if (minAge > maxAge) return err('minAge cannot exceed maxAge.', 400, origin);
+      // Discovery is worldwide and age-first. Distance is not a preference; a
+      // stale maxDistanceKm from an older client is ignored instead of saved.
       const preferences: Row = { gender: ['men','women','everyone'].includes(String(b.gender)) ? b.gender : 'everyone', minAge, maxAge };
-      if (b.maxDistanceKm != null) {
-        const distance = Number(b.maxDistanceKm);
-        if (!Number.isFinite(distance) || distance < 5 || distance > 500) return err('Choose a distance between 5 and 500 km.', 400, origin);
-        if (profile.location_lat == null || profile.location_lng == null) return err('Set your device location before choosing a distance limit.', 409, origin, 'LOCATION_REQUIRED');
-        preferences.maxDistanceKm = Math.round(distance);
-      }
       const { error } = await db.from('profiles').update({ match_preferences: preferences, updated_at: new Date().toISOString() }).eq('id', uid);
       if (error) return err('Could not update preferences.', 500, origin);
       return json({ success: true, preferences }, 200, origin);
@@ -2090,35 +2085,21 @@ Deno.serve(async (req) => {
         const value = Number(raw);
         return Number.isFinite(value) ? value : null;
       };
-      // A radius only applies when this member actually has coordinates, and a
-      // bogus stored value (null coerces to 0) must degrade to unfiltered
-      // discovery — never to an empty deck. `wassaa_discovery` returns nothing
-      // when a radius is set but distances cannot be measured.
-      const storedRadius = Number(profile.match_preferences?.maxDistanceKm);
-      const radiusKm = profile.location_lat != null && profile.location_lng != null
-        && Number.isFinite(storedRadius) && storedRadius >= 5
-        ? Math.round(storedRadius)
-        : null;
+      // Location is intentionally not passed: discovery searches every active
+      // profile worldwide by the member's chosen gender and age range. The RPC
+      // still accepts p_city/p_max_distance_km for older deployed clients and
+      // ignores them.
       const { data: candidates, error } = await db.rpc('wassaa_discovery', {
         p_viewer: uid,
         p_limit: num('limit') ?? 15,
         p_profession: url.searchParams.get('profession'),
         p_service: url.searchParams.get('service'),
-        p_city: url.searchParams.get('city'),
         p_gender: url.searchParams.get('gender'),
         p_min_age: num('minAge'),
-        p_max_age: num('maxAge'),
-        p_max_distance_km: radiusKm
+        p_max_age: num('maxAge')
       });
       if (error) return err('Could not load discovery profiles.', 500, origin);
-      const result = (candidates || []).map((c: Row) => {
-        const canMeasureDistance = profile.location_lat != null && profile.location_lng != null && c.location_lat != null && c.location_lng != null;
-        const preciseDistance = canMeasureDistance
-          ? greatCircleDistanceKm(Number(profile.location_lat), Number(profile.location_lng), Number(c.location_lat), Number(c.location_lng))
-          : undefined;
-        const distanceKm = preciseDistance == null ? undefined : Math.round(preciseDistance / 5) * 5;
-        return profileForViewer(c, uid, false, distanceKm);
-      });
+      const result = (candidates || []).map((c: Row) => profileForViewer(c, uid, false));
       return json({ profiles: result, total: result.length }, 200, origin);
     }
 

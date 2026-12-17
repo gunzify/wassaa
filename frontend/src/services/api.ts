@@ -31,7 +31,6 @@ export interface ClientProfile {
   email?: string;
   phone?: string;
   phoneVerified?: boolean;
-  hasPreciseLocation?: boolean;
   birthDate?: string;
   age?: number;
   gender?: 'female' | 'male';
@@ -53,7 +52,6 @@ export interface ClientProfile {
   values?: UserProfile['values'];
   datingGoal?: string;
   matchPreferences?: MatchPreferences;
-  distanceKm?: number;
   classOfService?: 'military' | 'police' | 'paramilitary' | 'civilian';
   orgRole?: 'officer' | 'soldier';
   skill?: string;
@@ -98,7 +96,6 @@ function toUserProfile(p: ClientProfile, fallback?: Partial<UserProfile>): UserP
     name: p.name,
     email: p.email,
     phoneVerified: p.phoneVerified ?? Boolean(p.phone),
-    hasPreciseLocation: p.hasPreciseLocation,
     age: p.age,
     gender: p.gender,
     birthDate: p.birthDate,
@@ -112,7 +109,6 @@ function toUserProfile(p: ClientProfile, fallback?: Partial<UserProfile>): UserP
     dutyStation: p.dutyStation,
     city: p.city || '',
     state: p.state || '',
-    distanceKm: p.distanceKm,
     bio: p.bio || '',
     photos: p.photos?.length ? p.photos : fallback?.photos || [],
     interests: p.interests || [],
@@ -218,18 +214,13 @@ export const WassaaApi = {
   async updatePreferences(prefs: Partial<MatchPreferences>): Promise<MatchPreferences> {
     return fetchJson(`${BASE_URL}/me/preferences`, { method: 'PATCH', body: JSON.stringify(prefs) });
   },
-  async updateLocation(location: { latitude: number; longitude: number } | null): Promise<void> {
-    await fetchJson(`${BASE_URL}/me/location`, { method: 'PATCH', body: JSON.stringify(location
-      ? location
-      : { latitude: null, longitude: null }) });
-  },
   async deleteAccount(): Promise<void> {
     await fetchJson(`${BASE_URL}/me/account`, { method: 'DELETE' });
     clearSession();
   },
 
   // ---- Discovery ----
-  async getDiscovery(params?: { profession?: string; service?: string; city?: string; gender?: string; minAge?: number; maxAge?: number; limit?: number }): Promise<{ profiles: UserProfile[]; total: number }> {
+  async getDiscovery(params?: { profession?: string; service?: string; gender?: string; minAge?: number; maxAge?: number; limit?: number }): Promise<{ profiles: UserProfile[]; total: number }> {
     const q = new URLSearchParams();
     for (const [k, v] of Object.entries(params || {})) {
       if (v !== undefined && v !== '' && v !== 'All') q.set(k, String(v));

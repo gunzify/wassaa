@@ -45,7 +45,7 @@ export const ExploreScreen: React.FC<ExploreScreenProps> = ({
           <h1 className="t-title">Explore</h1>
           <p className="t-meta mt-0.5">
             {profiles.length > 0
-              ? `${profiles.length} ${profiles.length === 1 ? 'person' : 'people'} near you`
+              ? `${profiles.length} ${profiles.length === 1 ? 'person' : 'people'} worldwide`
               : 'People who match your preferences.'}
           </p>
         </div>

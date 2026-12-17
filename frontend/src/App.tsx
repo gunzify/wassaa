@@ -665,18 +665,12 @@ export default function App() {
   const handleUpdateUser = useCallback(async (updated: UserProfile): Promise<boolean> => {
     try {
       const saved = await WassaaApi.updateProfile(updated);
-      if (updated.locationCoordinates !== undefined) {
-        await WassaaApi.updateLocation(updated.locationCoordinates);
-      }
       if (updated.matchPreferences) {
         await WassaaApi.updatePreferences(updated.matchPreferences);
       }
-      const merged = {
-        ...saved,
-        ...(updated.locationCoordinates !== undefined
-          ? { hasPreciseLocation: updated.locationCoordinates !== null }
-          : {}),
-      };
+      const merged = updated.matchPreferences
+        ? { ...saved, matchPreferences: updated.matchPreferences }
+        : saved;
       setCurrentUser((prev) => (prev ? { ...prev, ...merged } : merged));
       saveStartupSnapshot({ user: merged });
       showToast('Profile saved');

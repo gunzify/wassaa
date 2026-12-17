@@ -4,7 +4,6 @@ import {
   ChevronRight,
   Check,
   Camera,
-  MapPin,
   Plus,
   Trash2,
 } from 'lucide-react';
@@ -155,9 +154,6 @@ export const RealDatingOnboardingFlow: React.FC<RealDatingOnboardingFlowProps> =
   const [customCountryCode, setCustomCountryCode] = useState('');
   const [state, setState] = useState(initialUser?.state || '');
   const [city, setCity] = useState(initialUser?.city || '');
-  const [locationCoordinates, setLocationCoordinates] = useState<UserProfile['locationCoordinates']>();
-  const [locationBusy, setLocationBusy] = useState(false);
-  const [locationMessage, setLocationMessage] = useState('');
 
   // Step 6 â€” About you
   const [bio, setBio] = useState(initialUser?.bio || '');
@@ -185,8 +181,6 @@ export const RealDatingOnboardingFlow: React.FC<RealDatingOnboardingFlowProps> =
   const [prefGender, setPrefGender] = useState<MatchPreferences['gender']>(initialUser?.matchPreferences?.gender || 'everyone');
   const [prefMinAge, setPrefMinAge] = useState(initialUser?.matchPreferences?.minAge || 22);
   const [prefMaxAge, setPrefMaxAge] = useState(initialUser?.matchPreferences?.maxAge || 40);
-  const [distanceEnabled, setDistanceEnabled] = useState(Boolean(initialUser?.matchPreferences?.maxDistanceKm));
-  const [maxDistanceKm, setMaxDistanceKm] = useState(initialUser?.matchPreferences?.maxDistanceKm || 100);
   const [savingStep, setSavingStep] = useState(false);
   const [saveError, setSaveError] = useState('');
 
@@ -194,30 +188,6 @@ export const RealDatingOnboardingFlow: React.FC<RealDatingOnboardingFlowProps> =
   const [verificationStatus, setVerificationStatus] = useState<'not_started' | 'pending' | 'verified' | 'rejected'>(
     initialUser?.verification?.status || 'not_started'
   );
-
-  const requestPreciseLocation = () => {
-    if (!navigator.geolocation) {
-      setLocationMessage('This browser cannot provide device location. You can still use city and state.');
-      return;
-    }
-    setLocationBusy(true);
-    setLocationMessage('');
-    navigator.geolocation.getCurrentPosition(
-      ({ coords }) => {
-        setLocationCoordinates({ latitude: coords.latitude, longitude: coords.longitude });
-        setDistanceEnabled(true);
-        setLocationMessage('Location saved.');
-        setLocationBusy(false);
-      },
-      (error) => {
-        setLocationMessage(error.code === error.PERMISSION_DENIED
-          ? 'Location permission was declined — city and state still work.'
-          : 'Could not get your location. Try again in device settings.');
-        setLocationBusy(false);
-      },
-      { enableHighAccuracy: false, timeout: 12000, maximumAge: 300000 }
-    );
-  };
 
   // â”€â”€ Navigation â”€â”€
 
@@ -259,7 +229,6 @@ export const RealDatingOnboardingFlow: React.FC<RealDatingOnboardingFlowProps> =
     });
     if (step === 5) {
       await WassaaApi.updateProfile({ city: city.trim(), state, countryCode: (countryCode || customCountryCode).toUpperCase() });
-      if (locationCoordinates) await WassaaApi.updateLocation(locationCoordinates);
     }
     if (step === 6) await WassaaApi.updateProfile({ bio: bio.trim() });
     // Steps 7–9 used to live only in component state, so anything typed there
@@ -269,7 +238,6 @@ export const RealDatingOnboardingFlow: React.FC<RealDatingOnboardingFlowProps> =
     if (step === 9) await WassaaApi.updateProfile({ interests, prompts });
     if (step === 10) await WassaaApi.updatePreferences({
       gender: prefGender, minAge: prefMinAge, maxAge: prefMaxAge,
-      ...(distanceEnabled && (locationCoordinates || initialUser?.hasPreciseLocation) ? { maxDistanceKm } : {}),
     });
   };
 
@@ -321,13 +289,12 @@ export const RealDatingOnboardingFlow: React.FC<RealDatingOnboardingFlowProps> =
       almaMater: almaMater.trim() || undefined,
       city: city.trim(),
       state,
-      locationCoordinates,
       bio: bio.trim(),
       photos,
       interests,
       intentions: datingGoal ? [datingGoal] : [],
       datingGoal,
-      matchPreferences: { gender: prefGender, minAge: prefMinAge, maxAge: prefMaxAge, ...(distanceEnabled && (locationCoordinates || initialUser?.hasPreciseLocation) ? { maxDistanceKm } : {}) },
+      matchPreferences: { gender: prefGender, minAge: prefMinAge, maxAge: prefMaxAge },
       lifestyle: { exercise, drinking, smoking, pets },
       values: { faith: faith || undefined, faithImportance, familyPlans },
       prompts,
@@ -724,20 +691,6 @@ export const RealDatingOnboardingFlow: React.FC<RealDatingOnboardingFlowProps> =
             className="w-full px-4 py-3 bg-white border border-[#E8E4DC] rounded-xl text-sm text-[#1A1816] placeholder-[#9C958D] focus:outline-none focus:border-[#B85A3C] focus:ring-1 focus:ring-[#B85A3C]/20 transition-colors"
           />
         </div>
-        <div className="rounded-xl border border-[#E8E4DC] bg-white p-4">
-          <div className="flex items-start justify-between gap-4">
-            <div>
-              <p className="text-sm font-semibold text-[#1A1816]">Precise location</p>
-              <p className="mt-1 text-xs leading-relaxed text-[#6B665F]">Optional. Your exact coordinates are never shown on your profile.</p>
-            </div>
-            <MapPin className="h-5 w-5 shrink-0 text-[#B85A3C]" />
-          </div>
-          <button type="button" onClick={requestPreciseLocation} disabled={locationBusy} className="mt-3 rounded-full border border-[#E8E4DC] px-4 py-2 text-xs font-semibold text-[#1A1816] disabled:opacity-50">
-            {locationBusy ? 'Getting location…' : locationCoordinates || initialUser?.hasPreciseLocation ? 'Refresh device location' : 'Use my device location'}
-          </button>
-          {!locationCoordinates && initialUser?.hasPreciseLocation && !locationMessage && <p className="mt-2 text-xs text-[#2C6B56]">Precise location is already saved privately.</p>}
-          {locationMessage && <p role="status" className="mt-2 text-xs text-[#6B665F]">{locationMessage}</p>}
-        </div>
       </div>
     </>
   );
@@ -1037,22 +990,8 @@ export const RealDatingOnboardingFlow: React.FC<RealDatingOnboardingFlowProps> =
           <p className="font-['Cormorant_Garamond',serif] text-xl font-semibold text-[#1A1816] mb-1">You're all set</p>
           <p className="text-xs text-[#6B665F]">Your profile is ready. Time to start discovering.</p>
         </div>
-        <div className="mt-4 p-5 bg-white border border-[#E8E4DC] rounded-2xl">
-          <div className="flex items-center justify-between gap-3">
-            <div>
-              <p className="text-sm font-semibold text-[#1A1816]">Distance preference</p>
-              <p className="mt-1 text-xs text-[#6B665F]">{locationCoordinates || initialUser?.hasPreciseLocation ? 'Only show members within your chosen radius.' : 'Add device location to filter matches by distance.'}</p>
-            </div>
-            {(locationCoordinates || initialUser?.hasPreciseLocation) && <input aria-label="Limit discovery by distance" type="checkbox" checked={distanceEnabled} onChange={(e) => setDistanceEnabled(e.target.checked)} className="h-4 w-4 accent-[#B85A3C]" />}
-          </div>
-          {(locationCoordinates || initialUser?.hasPreciseLocation) && distanceEnabled ? (
-            <div className="mt-4 flex items-center gap-3">
-              <input aria-label="Maximum distance in kilometres" type="range" min={5} max={500} step={5} value={maxDistanceKm} onChange={(e) => setMaxDistanceKm(Number(e.target.value))} className="flex-1 accent-[#B85A3C]" />
-              <span className="w-20 text-right text-xs font-semibold text-[#1A1816]">{maxDistanceKm} km</span>
-            </div>
-          ) : !locationCoordinates && !initialUser?.hasPreciseLocation ? (
-            <button type="button" onClick={() => setStep(5)} className="mt-3 text-xs font-semibold text-[#B85A3C] underline underline-offset-2">Set device location</button>
-          ) : null}
+        <div className="mt-4 rounded-2xl border border-[#E8E4DC] bg-white p-4 text-xs text-[#6B665F]">
+          Discovery is worldwide. You will see everyone matching your gender and age range, wherever they live. If nobody is in that exact range, we show the closest ages, oldest first.
         </div>
       </div>
     </>

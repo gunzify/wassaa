@@ -44,7 +44,8 @@ import {
   VisibilitySetting, 
   ProfilePrompt, 
   ProfessionCategory, 
-  UniformedService 
+  UniformedService,
+  MatchPreferences
 } from '../../types';
 import { WassaaApi } from '../../services/api';
 import { preparePhoto } from '../../services/media';
@@ -143,56 +144,24 @@ export const SettingsPrivacyScreen: React.FC<SettingsPrivacyScreenProps> = ({
   const [datingGoalInput, setDatingGoalInput] = useState<string>(currentUser?.datingGoal || 'marriage');
   const [minAgeInput, setMinAgeInput] = useState(currentUser?.matchPreferences?.minAge || 22);
   const [maxAgeInput, setMaxAgeInput] = useState(currentUser?.matchPreferences?.maxAge || 40);
-  const [maxDistanceInput, setMaxDistanceInput] = useState(currentUser?.matchPreferences?.maxDistanceKm || 100);
-  const [distanceEnabled, setDistanceEnabled] = useState(Boolean(currentUser?.matchPreferences?.maxDistanceKm));
-  const [locationStatus, setLocationStatus] = useState('');
-  const [locationBusy, setLocationBusy] = useState(false);
+  const [prefGenderInput, setPrefGenderInput] = useState<MatchPreferences['gender']>(currentUser?.matchPreferences?.gender || 'everyone');
+  const [preferenceStatus, setPreferenceStatus] = useState('');
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
-  const saveDiscoveryPreferences = async (coordinates?: UserProfile['locationCoordinates'], enableDistance = distanceEnabled) => {
+  const saveDiscoveryPreferences = async () => {
     if (!onUpdateUser) return;
-    const hasLocation = coordinates === null
-      ? false
-      : coordinates !== undefined || currentUser.hasPreciseLocation === true;
-    if (enableDistance && !hasLocation) {
-      setLocationStatus('Add device location before saving a distance limit.');
-      return;
-    }
     const updated: UserProfile = {
       ...currentUser,
-      ...(coordinates !== undefined ? { locationCoordinates: coordinates } : {}),
       matchPreferences: {
-        gender: currentUser.matchPreferences?.gender || 'everyone',
+        gender: prefGenderInput,
         minAge: minAgeInput,
         maxAge: maxAgeInput,
-        ...(enableDistance && hasLocation ? { maxDistanceKm: maxDistanceInput } : {}),
       },
     };
-    setLocationStatus('Saving discovery preferences…');
+    setPreferenceStatus('Saving discovery preferences…');
     const result = await onUpdateUser(updated);
-    if (result === false) setLocationStatus('Could not save. Please try again.');
-    else setLocationStatus('Discovery preferences saved.');
-  };
-
-  const capturePreciseLocation = () => {
-    if (!navigator.geolocation) {
-      setLocationStatus('This browser does not provide device location.');
-      return;
-    }
-    setLocationBusy(true);
-    navigator.geolocation.getCurrentPosition(
-      ({ coords }) => {
-        setLocationBusy(false);
-        setDistanceEnabled(true);
-        setLocationStatus('Location received. Saving securely…');
-        void saveDiscoveryPreferences({ latitude: coords.latitude, longitude: coords.longitude }, true);
-      },
-      (error) => {
-        setLocationBusy(false);
-        setLocationStatus(error.code === error.PERMISSION_DENIED ? 'Location permission was declined.' : 'Could not get location. Check device settings and try again.');
-      },
-      { enableHighAccuracy: false, timeout: 12000, maximumAge: 300000 }
-    );
+    if (result === false) setPreferenceStatus('Could not save. Please try again.');
+    else setPreferenceStatus('Discovery preferences saved.');
   };
 
   // Appearance: the preference is device-local, so it is not part of the profile.
@@ -721,6 +690,27 @@ export const SettingsPrivacyScreen: React.FC<SettingsPrivacyScreenProps> = ({
 
         <div className="card card-pad space-y-5">
           <div>
+            <span className="row-title">Show me</span>
+            <div className="mt-2 grid grid-cols-3 gap-2">
+              {([['men', 'Men'], ['women', 'Women'], ['everyone', 'Everyone']] as const).map(([value, label]) => (
+                <button
+                  key={value}
+                  type="button"
+                  onClick={() => setPrefGenderInput(value)}
+                  aria-pressed={prefGenderInput === value}
+                  className={`rounded-xl border px-3 py-2.5 text-[0.8125rem] font-semibold transition-colors ${
+                    prefGenderInput === value
+                      ? 'border-[#B85A3C] bg-[#F5EAE5] text-[#1A1816]'
+                      : 'border-[#E8E4DC] bg-white text-[#6B665F]'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="border-t border-[#F0ECE6] pt-4">
             <div className="flex items-baseline justify-between gap-3">
               <span className="row-title">Age range</span>
               <span className="font-['Space_Mono',monospace] text-[0.9375rem] text-[#B85A3C] font-bold">
@@ -763,69 +753,17 @@ export const SettingsPrivacyScreen: React.FC<SettingsPrivacyScreenProps> = ({
             </div>
           </div>
 
-          <div className="border-t border-[#F0ECE6] pt-1">
-            <button
-              type="button"
-              role="switch"
-              aria-checked={distanceEnabled}
-              onClick={() => setDistanceEnabled((prev) => !prev)}
-              className="switch-hit !px-0"
-            >
-              <span className="min-w-0 flex-1 text-left">
-                <span className="row-title block">Limit by distance</span>
-                <span className="row-sub block">Your exact coordinates are never shown to matches</span>
-              </span>
-              <span className={`switch ${distanceEnabled ? 'switch-on' : ''}`} aria-hidden="true">
-                <span className="switch-knob" />
-              </span>
-            </button>
-
-            {distanceEnabled && currentUser.hasPreciseLocation ? (
-              <div className="mt-3 flex items-center gap-3">
-                <input
-                  aria-label="Maximum discovery distance in kilometres"
-                  type="range"
-                  min={5}
-                  max={500}
-                  step={5}
-                  value={maxDistanceInput}
-                  onChange={(e) => setMaxDistanceInput(Number(e.target.value))}
-                  className="flex-1 accent-[#B85A3C]"
-                />
-                <span className="w-16 shrink-0 text-right text-[0.9375rem] font-semibold">{maxDistanceInput} km</span>
-              </div>
-            ) : distanceEnabled ? (
-              <button
-                type="button"
-                onClick={capturePreciseLocation}
-                disabled={locationBusy}
-                className="btn btn-secondary btn-sm btn-block mt-3"
-              >
-                <MapPin className="w-4 h-4" />
-                {locationBusy ? 'Getting location…' : 'Use device location'}
-              </button>
-            ) : null}
-          </div>
+          <p className="t-tiny">
+            Discovery is worldwide. We show everyone matching your gender and age range; if that exact range is empty, we show the closest ages, oldest first.
+          </p>
 
           <div className="space-y-2">
             <button type="button" onClick={() => void saveDiscoveryPreferences()} className="btn btn-primary btn-block">
               Save discovery preferences
             </button>
-            {currentUser.hasPreciseLocation ? (
-              <button
-                type="button"
-                onClick={() => {
-                  setDistanceEnabled(false);
-                  void saveDiscoveryPreferences(null, false);
-                }}
-                className="w-full text-center text-[0.9375rem] font-semibold text-[#6B665F] py-1"
-              >
-                Remove saved location
-              </button>
-            ) : null}
-            {locationStatus ? (
+            {preferenceStatus ? (
               <p role="status" className="t-tiny text-center">
-                {locationStatus}
+                {preferenceStatus}
               </p>
             ) : null}
           </div>
