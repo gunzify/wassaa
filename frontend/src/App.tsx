@@ -740,6 +740,15 @@ export default function App() {
   }, [showToast]);
 
   // ---------- Billing: credit packs (KB §18E) ----------
+  const loadOnboardingPacks = useCallback(async (): Promise<void> => {
+    const entitlements = await WassaaApi.getEntitlements();
+    setCurrentTier(entitlements.tier);
+    setCredits(entitlements.credits);
+    setPacks(entitlements.packs);
+    if (entitlements.revealLikesCost) setLikesCost(entitlements.revealLikesCost);
+    if (entitlements.pricing) setPricing(entitlements.pricing);
+  }, []);
+
   const handleSelectPack = useCallback(async (packId: string) => {
     const pack = packs.find((p) => p.id === packId);
     if (!pack) { showToast('Unknown credit pack.'); return; }
@@ -1072,6 +1081,8 @@ export default function App() {
                 <RealDatingOnboardingFlow
                   initialUser={currentUser}
                   packs={packs}
+                  credits={credits}
+                  onLoadPacks={loadOnboardingPacks}
                   onBuyPack={(packId) => void handleSelectPack(packId)}
                   onComplete={async (updatedProfile) => {
                     setCurrentUser(updatedProfile);

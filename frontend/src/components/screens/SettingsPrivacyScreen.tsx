@@ -775,9 +775,6 @@ export const SettingsPrivacyScreen: React.FC<SettingsPrivacyScreenProps> = ({
                 <option key={option.value} value={option.value}>{option.label}</option>
               ))}
             </select>
-            <p className="t-tiny mt-1.5">
-              Anyone keeps discovery open. Same as mine or a specific identity filters and helps rank compatible matches.
-            </p>
           </div>
 
           <div className="border-t border-[#F0ECE6] pt-4">
@@ -822,10 +819,6 @@ export const SettingsPrivacyScreen: React.FC<SettingsPrivacyScreenProps> = ({
               </label>
             </div>
           </div>
-
-          <p className="t-tiny">
-            Discovery is worldwide. We show everyone matching your gender, age range and sexuality preferences; if that exact age range is empty, we show the closest ages, oldest first.
-          </p>
 
           <div className="space-y-2">
             <button type="button" onClick={() => void saveDiscoveryPreferences()} className="btn btn-primary btn-block">
@@ -1316,9 +1309,6 @@ export const SettingsPrivacyScreen: React.FC<SettingsPrivacyScreenProps> = ({
                   <option key={option.value} value={option.value}>{option.label}</option>
                 ))}
               </select>
-              <p className="t-tiny mt-1.5">
-                Shown on your profile unless you choose Prefer not to say.
-              </p>
             </div>
 
             <button

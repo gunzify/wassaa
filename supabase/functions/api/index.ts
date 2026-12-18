@@ -1916,7 +1916,7 @@ Deno.serve(async (req) => {
   const sanctionAllowed = path === '/appeals' || path === '/auth/session' || path === '/me/account';
   if (accountStatus === 'banned' && !sanctionAllowed) return err(sanctionReason || 'This account has been banned by the platform.', 403, origin, 'ACCOUNT_BANNED');
   if (accountStatus === 'restricted' && req.method !== 'GET' && !sanctionAllowed) return err(sanctionReason || 'This account is restricted. Submit an appeal to have it reviewed.', 403, origin, 'ACCOUNT_RESTRICTED');
-  const onboardingRoutes = new Set(['/auth/session', '/me/profile', '/me/preferences', '/me/location', '/uploads/presign', '/me/account', '/appeals']);
+  const onboardingRoutes = new Set(['/auth/session', '/me/profile', '/me/preferences', '/me/location', '/uploads/presign', '/me/account', '/appeals', '/billing/entitlements', '/billing/checkout', '/billing/activate']);
   if (!isOnboardingComplete(profile) && !onboardingRoutes.has(path)) {
     return err('Complete your required profile setup before using discovery or messaging.', 409, origin, 'ONBOARDING_REQUIRED');
   }

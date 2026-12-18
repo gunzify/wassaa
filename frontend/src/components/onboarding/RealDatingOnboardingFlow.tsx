@@ -1,9 +1,10 @@
-﻿import React, { useState } from 'react';
+﻿import React, { useEffect, useState } from 'react';
 import {
   ChevronLeft,
   ChevronRight,
   Check,
   Camera,
+  Coins,
   Plus,
   Trash2,
 } from 'lucide-react';
@@ -21,7 +22,7 @@ import {
   SexualityPreference,
 } from '../../types';
 import { WassaaApi } from '../../services/api';
-import { packPriceLabel } from '../../lib/money';
+import { packChargeNote, packPriceLabel } from '../../lib/money';
 import { COUNTRY_OPTIONS, findCountry, servicesFor } from '../../data/countries';
 import { preparePhoto } from '../../services/media';
 import { track } from '../../services/analytics';
@@ -37,8 +38,11 @@ import {
 interface RealDatingOnboardingFlowProps {
   initialUser?: UserProfile;
   onComplete: (profile: UserProfile) => void;
-  /** Credit packs from entitlements — powers the optional top-up pitch step. */
+  /** Credit packs from entitlements - powers the final launch paywall step. */
   packs?: CreditPack[];
+  credits?: number;
+  /** Loads credit packs once the member reaches the final paywall step. */
+  onLoadPacks?: () => Promise<void>;
   /** Starts secure checkout (same flow as the credit store). */
   onBuyPack?: (packId: string) => void;
 }
@@ -108,7 +112,7 @@ const STEP_COUNT = 12;
 // Analytics labels only — no member data. Keeps the onboarding funnel readable.
 const STEP_NAMES = [
   'intent', 'basics', 'photos', 'profession', 'location',
-  'about', 'lifestyle', 'values', 'interests', 'preferences', 'credits', 'verification',
+  'about', 'lifestyle', 'values', 'interests', 'preferences', 'verification', 'credits',
 ] as const;
 const resumeStep = (user?: UserProfile): number => {
   if (!user?.datingGoal) return 1;
@@ -133,6 +137,8 @@ export const RealDatingOnboardingFlow: React.FC<RealDatingOnboardingFlowProps> =
   initialUser,
   onComplete,
   packs = [],
+  credits = 0,
+  onLoadPacks,
   onBuyPack,
 }) => {
   const [step, setStep] = useState(() => resumeStep(initialUser));
@@ -199,6 +205,36 @@ export const RealDatingOnboardingFlow: React.FC<RealDatingOnboardingFlowProps> =
   const [verificationStatus, setVerificationStatus] = useState<'not_started' | 'pending' | 'verified' | 'rejected'>(
     initialUser?.verification?.status || 'not_started'
   );
+  // Step 12 - Final launch paywall (skippable)
+  const [packsLoading, setPacksLoading] = useState(false);
+  const [packsRequested, setPacksRequested] = useState(false);
+  const [packsError, setPacksError] = useState('');
+
+  const loadPaywallPacks = async () => {
+    setPacksRequested(true);
+    if (!onLoadPacks) {
+      setPacksLoading(false);
+      setPacksError('Credit packs are unavailable right now.');
+      return;
+    }
+    setPacksLoading(true);
+    setPacksError('');
+    try {
+      await onLoadPacks();
+    } catch {
+      setPacksError('Could not load credit packs.');
+    } finally {
+      setPacksLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (step !== 12) return;
+    if (packs.some((pack) => pack.priceNgn > 0)) return;
+    void loadPaywallPacks();
+    // Run once when the final paywall opens; the retry button handles failures.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step]);
 
   // â”€â”€ Navigation â”€â”€
 
@@ -214,8 +250,8 @@ export const RealDatingOnboardingFlow: React.FC<RealDatingOnboardingFlowProps> =
       case 8: return true; // values are optional
       case 9: return interests.length >= 3;
       case 10: return true; // preferences have usable defaults
-      case 11: return true; // the top-up pitch is skippable
-      case 12: return true; // identity verification is optional
+      case 11: return true; // identity verification is optional
+      case 12: return true; // the launch paywall is skippable
       default: return false;
     }
   };
@@ -500,9 +536,6 @@ export const RealDatingOnboardingFlow: React.FC<RealDatingOnboardingFlowProps> =
               <option key={option.value} value={option.value}>{option.label}</option>
             ))}
           </select>
-          <p className="text-xs text-[#9C958D] mt-1.5">
-            Shown on your profile unless you choose Prefer not to say. You can change this later in Settings.
-          </p>
         </div>
       </div>
     </>
@@ -1006,9 +1039,6 @@ export const RealDatingOnboardingFlow: React.FC<RealDatingOnboardingFlowProps> =
               <option key={option.value} value={option.value}>{option.label}</option>
             ))}
           </select>
-          <p className="text-xs text-[#9C958D] mt-1.5">
-            Choose Anyone to keep discovery open. Same as mine or a specific identity filters and helps rank compatible matches.
-          </p>
         </div>
 
         <div>
@@ -1039,65 +1069,12 @@ export const RealDatingOnboardingFlow: React.FC<RealDatingOnboardingFlowProps> =
           </div>
         </div>
 
-        {/* Ready summary */}
-        <div className="mt-4 p-5 bg-white border border-[#E8E4DC] rounded-2xl text-center">
-          <p className="font-['Cormorant_Garamond',serif] text-xl font-semibold text-[#1A1816] mb-1">You're all set</p>
-          <p className="text-xs text-[#6B665F]">Your profile is ready. Time to start discovering.</p>
-        </div>
-        <div className="mt-4 rounded-2xl border border-[#E8E4DC] bg-white p-4 text-xs text-[#6B665F]">
-          Discovery is worldwide. You will see everyone matching your gender, age range and sexuality preferences, wherever they live. If nobody is in that exact age range, we show the closest ages, oldest first.
-        </div>
       </div>
     </>
   );
 
-  // STEP 11: Optional credit top-up pitch
-  if (step === 11) {
-    const available = packs.filter((p) => p.priceNgn > 0);
-    return (
-      <>
-        {heading("Stand out from day one", "You start with 25 free credits. A one-time top-up keeps every conversation going, and credits never expire.")}
-        {onBuyPack && available.length > 0 ? (
-          <div className="space-y-3">
-            {available.map((pack) => (
-              <article key={pack.id} className={`w-full text-left p-4 rounded-2xl border transition-all bg-white relative ${
-                pack.isPopular ? 'border-[#B85A3C] shadow-[0_4px_16px_-4px_rgba(184,90,60,0.25)]' : 'border-[#E8E4DC]'
-              }`}>
-                {pack.isPopular && (
-                  <span className="absolute -top-2.5 left-4 text-[0.65rem] font-semibold tracking-wide uppercase bg-[#B85A3C] text-white px-2.5 py-0.5 rounded-full">
-                    Most popular
-                  </span>
-                )}
-                <div className="flex items-center justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="font-['Cormorant_Garamond',serif] text-xl font-semibold text-[#1A1816]">{pack.name}</p>
-                    <p className="text-xs text-[#6B665F]">{pack.credits.toLocaleString()} credits · {pack.tagline}</p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => onBuyPack(pack.id)}
-                    className="shrink-0 px-4 py-2.5 rounded-full bg-[#B85A3C] hover:bg-[#A04E33] disabled:bg-[#EFEAE4] disabled:text-[#9C958D] text-white text-xs font-semibold transition-colors"
-                  >
-                    {packPriceLabel(pack)}
-                  </button>
-                </div>
-              </article>
-            ))}
-          </div>
-        ) : (
-          <div className="p-4 rounded-2xl border border-[#E8E4DC] bg-white text-sm text-[#6B665F]">
-            Your first 25 credits are on your account already — they unlock the first several messages.
-          </div>
-        )}
-        <p className="mt-5 text-center text-xs leading-relaxed text-[#9C958D]">
-          Skippable — send your free credits first and top up anytime from the Credits tab.
-        </p>
-      </>
-    );
-  }
-
-  // STEP 12: Identity verification (optional)
-  if (step === 12) return (
+  // STEP 11: Identity verification (optional)
+  if (step === 11) return (
     <>
       {heading("Verify your identity", "Add your ID and a quick live selfie.")}
       <IdentityCapturePanel
@@ -1105,11 +1082,99 @@ export const RealDatingOnboardingFlow: React.FC<RealDatingOnboardingFlowProps> =
         uniformed={!!professionCategory && isUniformedCategory(professionCategory as ProfessionCategory)}
         onSubmitted={() => setVerificationStatus('pending')}
       />
-      <p className="mt-4 text-center text-xs leading-relaxed text-[#9C958D]">
-        Optional — you can skip this and verify anytime from Settings.
-      </p>
     </>
   );
+
+  // STEP 12: Final launch paywall (skippable)
+  if (step === 12) {
+    const available = packs.filter((p) => p.priceNgn > 0);
+    return (
+      <>
+        {heading("Unlock more connections", "Choose a one-time credit pack to start conversations right away.")}
+        <div className="mb-5 overflow-hidden rounded-2xl bg-[#1A1816] p-5 text-[#F7F5F0] shadow-[0_18px_40px_-24px_rgba(26,24,22,0.75)]">
+          <div className="flex items-center justify-between gap-4">
+            <div>
+              <p className="font-['Space_Mono',monospace] text-[0.65rem] uppercase tracking-[0.18em] text-[#E8B49B]">Your welcome balance</p>
+              <p className="mt-1 font-['Cormorant_Garamond',serif] text-3xl font-semibold leading-none">{credits} credits</p>
+            </div>
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#B85A3C] text-white">
+              <Coins className="h-6 w-6" />
+            </span>
+          </div>
+        </div>
+
+        {packsLoading || (!packsRequested && !packsError && available.length === 0 && !!onLoadPacks) ? (
+          <div className="space-y-3" role="status" aria-label="Loading credit packs">
+            {[0, 1, 2].map((idx) => (
+              <div key={idx} className="h-36 animate-pulse rounded-2xl border border-[#E8E4DC] bg-white" />
+            ))}
+          </div>
+        ) : available.length > 0 && onBuyPack ? (
+          <div className="space-y-3">
+            {available.map((pack) => {
+              const features = pack.features.filter((feature) =>
+                !/^About\s+[\d,]+\s+text messages?$/i.test(feature) && !/^\d[\d,]*\s+credits?$/i.test(feature)
+              );
+              return (
+                <article key={pack.id} className={`relative overflow-hidden rounded-2xl border bg-white p-4 transition-all ${
+                  pack.isPopular
+                    ? 'border-[#B85A3C] ring-2 ring-[#B85A3C]/15 shadow-[0_12px_30px_-14px_rgba(184,90,60,0.55)]'
+                    : 'border-[#E8E4DC] shadow-[0_2px_10px_-4px_rgba(0,0,0,0.12)]'
+                }`}>
+                  {pack.isPopular && (
+                    <span className="absolute top-0 right-4 rounded-b-lg bg-[#B85A3C] px-2.5 py-1 text-[0.6rem] font-semibold uppercase tracking-[0.12em] text-white">
+                      Most popular
+                    </span>
+                  )}
+                  <div className="flex items-start justify-between gap-3 pr-16">
+                    <div className="min-w-0">
+                      <p className="font-['Space_Mono',monospace] text-[0.65rem] uppercase tracking-[0.16em] text-[#B85A3C]">{pack.tagline}</p>
+                      <p className="mt-1 font-['Cormorant_Garamond',serif] text-2xl font-semibold text-[#1A1816]">{pack.name}</p>
+                      <p className="text-xs font-medium text-[#6B665F]">{pack.credits.toLocaleString()} credits</p>
+                    </div>
+                    <div className="text-right shrink-0">
+                      <p className="font-['Space_Mono',monospace] text-lg font-semibold text-[#1A1816]">{packPriceLabel(pack)}</p>
+                      {packChargeNote(pack) && (
+                        <p className="mt-0.5 text-[0.65rem] text-[#9C958D]">{packChargeNote(pack)}</p>
+                      )}
+                    </div>
+                  </div>
+                  {features.length > 0 && (
+                    <ul className="mt-3 space-y-1">
+                      {features.map((feature) => (
+                        <li key={feature} className="flex items-center gap-2 text-xs text-[#6B665F]">
+                          <Coins className="h-3 w-3 shrink-0 text-[#B85A3C]" />
+                          {feature}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => onBuyPack(pack.id)}
+                    className="mt-4 w-full rounded-full bg-[#B85A3C] px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#A04E33]"
+                  >
+                    Buy {pack.credits.toLocaleString()} credits - {packPriceLabel(pack)}
+                  </button>
+                </article>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="rounded-2xl border border-[#E8E4DC] bg-white p-5 text-center">
+            <p className="text-sm text-[#6B665F]">{packsError || 'Credit packs are unavailable right now.'}</p>
+            <button
+              type="button"
+              onClick={() => void loadPaywallPacks()}
+              className="mt-3 rounded-full border border-[#D9D2C7] px-5 py-2 text-xs font-semibold text-[#1A1816] transition-colors hover:border-[#B85A3C]"
+            >
+              Try again
+            </button>
+          </div>
+        )}
+      </>
+    );
+  }
 
   return null;
   };
@@ -1134,9 +1199,15 @@ export const RealDatingOnboardingFlow: React.FC<RealDatingOnboardingFlowProps> =
       <footer className="sticky bottom-0 bg-[#F7F5F0]/95 backdrop-blur-sm border-t border-[#E8E4DC] px-4 py-4">
         <div className="max-w-[480px] mx-auto">
           {saveError && <p role="alert" className="mb-3 text-center text-xs text-[#9B2C2C]">{saveError}</p>}
-          <button type="button" onClick={() => void goNext()} disabled={!canProceed() || savingStep} className="w-full py-3.5 rounded-full bg-[#B85A3C] hover:bg-[#A04E33] disabled:bg-[#E8E4DC] disabled:text-[#9C958D] text-white text-sm font-semibold transition-colors">
-            {savingStep ? 'Saving…' : step === STEP_COUNT ? 'Finish profile' : 'Continue'}
-          </button>
+          {step === STEP_COUNT ? (
+            <button type="button" onClick={() => void goNext()} disabled={savingStep} className="w-full py-3 rounded-full border border-[#D9D2C7] bg-white text-sm font-semibold text-[#6B665F] transition-colors hover:border-[#B85A3C] hover:text-[#1A1816] disabled:opacity-50">
+              {savingStep ? 'Finishing...' : 'Skip for now'}
+            </button>
+          ) : (
+            <button type="button" onClick={() => void goNext()} disabled={!canProceed() || savingStep} className="w-full py-3.5 rounded-full bg-[#B85A3C] hover:bg-[#A04E33] disabled:bg-[#E8E4DC] disabled:text-[#9C958D] text-white text-sm font-semibold transition-colors">
+              {savingStep ? 'Saving...' : 'Continue'}
+            </button>
+          )}
         </div>
       </footer>
     </div>
