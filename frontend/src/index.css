@@ -733,3 +733,57 @@ textarea {
 #root {
   overflow-x: clip;
 }
+
+/* ---- Auth card in dark mode ---------------------------------------------
+   Sign-in and sign-up keep their warm light card on the dark editorial
+   shell. The global dark palette remaps tokens and colour literals on
+   <html>, so reset both inside this scope or headings, labels and fields
+   turn light-on-light on devices using dark mode. Unlayered so it beats the
+   theme utility remaps. */
+html[data-theme="dark"] .auth-light {
+  color-scheme: light;
+  --color-canvas: #f7f5f0;
+  --color-surface: #ffffff;
+  --color-surface-subtle: #f2efea;
+  --color-line: #e8e4dc;
+  --color-line-soft: #f0ece6;
+  --color-ink: #1a1816;
+  --color-ink-soft: #6b665f;
+  --color-ink-muted: #9c958d;
+  --color-brand: #b85a3c;
+  --color-brand-dark: #a04e33;
+  --color-brand-tint: #f5eae5;
+  --color-verified: #2c6b56;
+  --color-verified-tint: #e8f3ee;
+  --color-danger: #9b2c2c;
+  --color-danger-tint: #fdf2f2;
+}
+
+html[data-theme="dark"] .auth-light input,
+html[data-theme="dark"] .auth-light textarea,
+html[data-theme="dark"] .auth-light select {
+  color-scheme: light;
+}
+
+html[data-theme="dark"] .auth-light .bg-white { background-color: #ffffff; }
+html[data-theme="dark"] .auth-light .bg-\[\#FBF8F3\] { background-color: #fbf8f3; }
+html[data-theme="dark"] .auth-light .bg-\[\#E8E0D5\] { background-color: #e8e0d5; }
+html[data-theme="dark"] .auth-light .bg-\[\#F3EDE3\] { background-color: #f3ede3; }
+html[data-theme="dark"] .auth-light .bg-\[\#F2F7F4\] { background-color: #f2f7f4; }
+html[data-theme="dark"] .auth-light .bg-\[\#FDF2EE\] { background-color: #fdf2ee; }
+html[data-theme="dark"] .auth-light .border-\[\#E8E0D5\] { border-color: #e8e0d5; }
+html[data-theme="dark"] .auth-light .border-\[\#E8E4DC\] { border-color: #e8e4dc; }
+html[data-theme="dark"] .auth-light .border-\[\#E8D5CD\] { border-color: #e8d5cd; }
+html[data-theme="dark"] .auth-light .border-\[\#D9E6DE\] { border-color: #d9e6de; }
+html[data-theme="dark"] .auth-light .border-\[\#E0D8CC\] { border-color: #e0d8cc; }
+html[data-theme="dark"] .auth-light .text-\[\#1A1816\] { color: #1a1816; }
+html[data-theme="dark"] .auth-light .text-\[\#6B665F\] { color: #6b665f; }
+html[data-theme="dark"] .auth-light .text-\[\#8A837A\] { color: #8a837a; }
+html[data-theme="dark"] .auth-light .text-\[\#9C958D\] { color: #9c958d; }
+html[data-theme="dark"] .auth-light .text-\[\#5F6368\] { color: #5f6368; }
+html[data-theme="dark"] .auth-light .text-\[\#B85A3C\] { color: #b85a3c; }
+html[data-theme="dark"] .auth-light .text-\[\#A04E33\] { color: #a04e33; }
+html[data-theme="dark"] .auth-light .text-\[\#2C6B56\] { color: #2c6b56; }
+html[data-theme="dark"] .auth-light .text-\[\#9B2C2C\] { color: #9b2c2c; }
+html[data-theme="dark"] .auth-light .hover\:text-\[\#1A1816\]:hover { color: #1a1816; }
+html[data-theme="dark"] .auth-light .hover\:text-\[\#A04E33\]:hover { color: #a04e33; }

@@ -90,7 +90,7 @@ export const AuthLayout: React.FC<AuthLayoutProps> = ({ onBack, children }) => (
       </div>
 
       <div className="relative flex flex-1 flex-col items-center px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] lg:justify-center lg:px-10 lg:py-12">
-        <div className="-mt-8 w-full max-w-[29rem] rounded-[1.75rem] border border-white/10 bg-[#FBF8F3] p-5 text-[#1A1816] shadow-[0_35px_90px_-25px_rgba(0,0,0,0.85)] sm:p-8 lg:mt-0">
+        <div className="auth-light -mt-8 w-full max-w-[29rem] rounded-[1.75rem] border border-white/10 bg-[#FBF8F3] p-5 text-[#1A1816] shadow-[0_35px_90px_-25px_rgba(0,0,0,0.85)] sm:p-8 lg:mt-0">
           {children}
         </div>
 
