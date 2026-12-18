@@ -16,6 +16,7 @@ import { SplashScreen } from './components/screens/SplashScreen';
 import { SignUpScreen } from './components/screens/SignUpScreen';
 import { AuthLayout } from './components/common/AuthLayout';
 import { EmailVerificationScreen } from './components/screens/EmailVerificationScreen';
+import { PasswordResetScreen } from './components/screens/PasswordResetScreen';
 import { PhoneVerificationScreen } from './components/screens/PhoneVerificationScreen';
 import { ProfessionSelectionScreen } from './components/screens/ProfessionSelectionScreen';
 import { ServiceSelectionScreen } from './components/screens/ServiceSelectionScreen';
@@ -34,7 +35,15 @@ import { RealDatingOnboardingFlow } from './components/onboarding/RealDatingOnbo
 import { ReportCategoryKey } from './components/chat/BlockReportModal';
 import { WassaaApi, type Pricing } from './services/api';
 import { preloadImages, preparePhoto } from './services/media';
-import { readSession, signOut, clearSession } from './services/supabase-auth';
+import {
+  readSession,
+  signOut,
+  clearSession,
+  isPasswordRecovery,
+  getAuthRedirectResult,
+  completePasswordRecovery,
+  clearPasswordRecovery,
+} from './services/supabase-auth';
 import { clearStartupSnapshots, pruneStartupSnapshots, readStartupSnapshot, saveStartupSnapshot } from './services/cache';
 import { getProfileCompletion } from './services/profile-readiness';
 import { subscribeToMatch } from './services/realtime';
@@ -45,6 +54,7 @@ type ScreenId =
   | 'splash'
   | 'signup'
   | 'email_verify'
+  | 'password_reset'
   | 'phone_verify'
   | 'profession'
   | 'service'
@@ -110,6 +120,11 @@ export default function App() {
   // Password auth has two surfaces: sign-up (email + confirm password, then a
   // verification link) and sign-in (email + password).
   const [emailAuthMode, setEmailAuthMode] = useState<'signup' | 'signin'>('signup');
+  const [recoveryMode, setRecoveryMode] = useState(() => isPasswordRecovery());
+  const [authRedirectError, setAuthRedirectError] = useState<string | null>(() => {
+    const result = getAuthRedirectResult();
+    return result.kind === 'error' ? (result.error || 'That link is invalid or has expired.') : null;
+  });
   const [pendingMatch, setPendingMatch] = useState<{ id: string; partner: UserProfile } | null>(null);
   const lastMessageTs = useRef<string | undefined>(undefined);
 
@@ -167,6 +182,15 @@ export default function App() {
   useEffect(() => {
     let restoredAccountId = '';
     (async () => {
+      // A password-recovery link (or an expired auth link) must open the reset
+      // surface before any cached session paints the signed-in app.
+      if (recoveryMode || authRedirectError) {
+        setCurrentUser(null);
+        setCurrentScreen('password_reset');
+        setBooting(false);
+        return;
+      }
+
       // 1. Paint the last session before touching the network, so a returning
       //    member sees their deck instead of a blank shell on a slow connection.
       try {
@@ -813,6 +837,55 @@ export default function App() {
     enterWithProfile(profile, 'email');
   }, [enterWithProfile]);
 
+  const handleOpenPasswordReset = useCallback(() => {
+    clearPasswordRecovery();
+    setRecoveryMode(false);
+    setAuthRedirectError(null);
+    setEmailAuthMode('signin');
+    setCurrentScreen('password_reset');
+  }, []);
+
+  const handlePasswordResetBack = useCallback(async () => {
+    if (recoveryMode) {
+      clearPasswordRecovery();
+      try { await signOut(); } catch { clearSession(); }
+      clearStartupSnapshots();
+      setCurrentUser(null);
+      setRecoveryMode(false);
+    }
+    setAuthRedirectError(null);
+    setEmailAuthMode('signin');
+    setCurrentScreen('email_verify');
+  }, [recoveryMode]);
+
+  const handleRestartPasswordReset = useCallback(async () => {
+    clearPasswordRecovery();
+    try { await signOut(); } catch { clearSession(); }
+    clearStartupSnapshots();
+    setCurrentUser(null);
+    setRecoveryMode(false);
+    setAuthRedirectError(null);
+    setEmailAuthMode('signin');
+    setCurrentScreen('password_reset');
+  }, []);
+
+  const handlePasswordResetComplete = useCallback(async () => {
+    completePasswordRecovery();
+    setRecoveryMode(false);
+    setAuthRedirectError(null);
+    try {
+      const user = await WassaaApi.fetchSession();
+      if (user) {
+        enterWithProfile(user, 'email');
+        showToast('Password updated. You are signed in.');
+        return;
+      }
+    } catch { /* fall through to the sign-in form */ }
+    setEmailAuthMode('signin');
+    setCurrentScreen('email_verify');
+    showToast('Password updated. Sign in with your new password.');
+  }, [enterWithProfile, showToast]);
+
   const handleGoogleCredential = useCallback(async (credential: string, nonce: string) => {
     if (googleBusy) return;
     setGoogleBusy(true);
@@ -864,7 +937,7 @@ export default function App() {
   ) : undefined;
 
   // Screens that are full-bleed (no padding/centering from shell)
-  const isFullBleed = ['splash', 'signup', 'email_verify', 'match_screen', 'chat', 'profile_view'].includes(currentScreen);
+  const isFullBleed = ['splash', 'signup', 'email_verify', 'password_reset', 'match_screen', 'chat', 'profile_view'].includes(currentScreen);
 
   return (
     <div className="min-h-[100dvh] bg-[#F7F5F0] text-[#1A1816] flex flex-col font-['Plus_Jakarta_Sans',sans-serif]">
@@ -922,6 +995,20 @@ export default function App() {
                     onGoogleError={showToast}
                     googleBusy={googleBusy}
                     onSwitchMode={() => setEmailAuthMode((mode) => mode === 'signup' ? 'signin' : 'signup')}
+                    onForgotPassword={handleOpenPasswordReset}
+                  />
+                </AuthLayout>
+              )}
+
+              {currentScreen === 'password_reset' && (
+                <AuthLayout onBack={() => void handlePasswordResetBack()}>
+                  <PasswordResetScreen
+                    key={recoveryMode ? 'recovery' : `request-${authRedirectError || 'clean'}`}
+                    mode={recoveryMode ? 'recovery' : 'request'}
+                    initialError={recoveryMode ? null : authRedirectError}
+                    onBack={() => void handlePasswordResetBack()}
+                    onRestartRequest={() => void handleRestartPasswordReset()}
+                    onComplete={handlePasswordResetComplete}
                   />
                 </AuthLayout>
               )}

@@ -1,7 +1,9 @@
 const projectUrl = import.meta.env.VITE_SUPABASE_URL?.replace(/\/$/, '');
 const publishableKey = import.meta.env.VITE_SUPABASE_ANON_KEY?.trim();
 const sessionKey = 'wassaa_supabase_auth_v1';
+const recoveryKey = 'wassaa_password_recovery_v1';
 let refreshInFlight: Promise<string | null> | null = null;
+let pendingRecoveryTokenHash: string | null = null;
 
 try { localStorage.removeItem('wassaa_session_token'); } catch { /* storage may be unavailable */ }
 
@@ -11,6 +13,28 @@ export interface AuthSession {
   expires_in?: number;
   expires_at?: number;
   user: { id: string; phone?: string; email?: string; user_metadata?: Record<string, unknown> };
+}
+
+export interface AuthRedirectResult {
+  kind: 'recovery' | 'session' | 'error' | null;
+  error?: string;
+}
+
+let lastRedirectResult: AuthRedirectResult = { kind: null };
+
+function markPasswordRecovery(active: boolean): void {
+  try {
+    if (active) localStorage.setItem(recoveryKey, '1');
+    else localStorage.removeItem(recoveryKey);
+  } catch { /* storage may be unavailable */ }
+}
+
+export function isPasswordRecovery(): boolean {
+  try { return localStorage.getItem(recoveryKey) === '1'; } catch { return false; }
+}
+
+export function getAuthRedirectResult(): AuthRedirectResult {
+  return lastRedirectResult;
 }
 
 function config() {
@@ -24,8 +48,10 @@ export function readSession(): AuthSession | null {
 
 function writeSession(session: AuthSession | null): void {
   try {
-    if (!session) localStorage.removeItem(sessionKey);
-    else {
+    if (!session) {
+      localStorage.removeItem(sessionKey);
+      localStorage.removeItem(recoveryKey);
+    } else {
       if (!session.expires_at && session.expires_in) session.expires_at = Math.floor(Date.now() / 1000) + session.expires_in;
       localStorage.setItem(sessionKey, JSON.stringify(session));
     }
@@ -102,10 +128,10 @@ export async function signInWithGoogleIdToken(idToken: string, nonce: string): P
 }
 
 /**
- * Password accounts. With "Confirm email" enabled in Supabase, sign-up
- * returns a user but no session until the verification link in that
- * member's inbox is opened; the link lands back in the app with the
- * session in the URL fragment, which consumeRedirectSession folds in.
+ * Password accounts. Sign-up returns a session immediately when Supabase has
+ * "Confirm email" off (the live setting); if confirmation is enabled later,
+ * the verification link lands back in the app with the session in the URL
+ * fragment, which consumeRedirectSession folds in.
  */
 export async function signUpWithPassword(email: string, password: string): Promise<{ confirmed: boolean }> {
   // Send the verification link back to whichever origin the member signed up
@@ -131,6 +157,52 @@ export async function signInWithPassword(email: string, password: string): Promi
   return session;
 }
 
+/** Emails a one-time recovery link back to whichever origin requested it. */
+export async function requestPasswordReset(email: string): Promise<void> {
+  const redirectTo = typeof window !== 'undefined' ? `${window.location.origin}/` : undefined;
+  const path = redirectTo ? `recover?redirect_to=${encodeURIComponent(redirectTo)}` : 'recover';
+  await request(path, 'POST', { email });
+}
+
+/** Called by the recovery screen before showing the new-password form. */
+export async function ensureRecoverySession(): Promise<void> {
+  if (pendingRecoveryTokenHash) {
+    const tokenHash = pendingRecoveryTokenHash;
+    pendingRecoveryTokenHash = null;
+    try {
+      const session = await request<AuthSession>('verify', 'POST', { type: 'recovery', token_hash: tokenHash });
+      if (!session.access_token || !session.refresh_token) {
+        throw new Error('This reset link is invalid or has expired. Request a new one.');
+      }
+      writeSession(session);
+      markPasswordRecovery(true);
+    } catch (error) {
+      markPasswordRecovery(false);
+      throw error instanceof Error ? error : new Error('This reset link is invalid or has expired. Request a new one.');
+    }
+  }
+  if (!readSession()?.access_token) {
+    markPasswordRecovery(false);
+    throw new Error('This reset link is invalid or has expired. Request a new one.');
+  }
+}
+
+export async function updatePassword(newPassword: string): Promise<void> {
+  const token = await getAccessToken();
+  if (!token) throw new Error('This reset link has expired. Request a new one.');
+  await request('user', 'PUT', { password: newPassword }, token);
+}
+
+export function completePasswordRecovery(): void {
+  markPasswordRecovery(false);
+  pendingRecoveryTokenHash = null;
+}
+
+export function clearPasswordRecovery(): void {
+  markPasswordRecovery(false);
+  pendingRecoveryTokenHash = null;
+}
+
 export async function signOut(): Promise<void> {
   const token = await getAccessToken();
   if (token) { try { await request('logout', 'POST', undefined, token); } catch { /* clear local state even if offline */ } }
@@ -146,24 +218,91 @@ export function supabaseFunctionsUrl(): string {
 
 export function supabaseApiKey(): string { return config().publishableKey; }
 
+function cleanAuthRedirectUrl(): void {
+  const hash = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+  const query = new URLSearchParams(window.location.search);
+  const authKeys = ['access_token', 'refresh_token', 'expires_in', 'expires_at', 'token_type', 'type', 'error', 'error_code', 'error_description', 'token_hash', 'token'];
+  const hashAuth = authKeys.some((key) => hash.has(key));
+  const queryAuth = authKeys.some((key) => query.has(key));
+  if (!hashAuth && !queryAuth) return;
+  for (const key of authKeys) query.delete(key);
+  const search = query.toString();
+  window.history.replaceState(null, '', window.location.pathname + (search ? `?${search}` : '') + (hashAuth ? '' : window.location.hash));
+}
+
 /**
- * Supabase sends either a six-digit code or a magic link, depending on the email
- * template. When someone taps the link they land back here with the session in
- * the URL fragment; fold it into the stored session and clean the address bar.
+ * Supabase sends auth redirects with tokens or errors in the URL fragment (or
+ * query string). Fold sessions into storage, remember password-recovery and
+ * expired-link errors, then clean the address bar.
  */
-export function consumeRedirectSession(): void {
-  if (typeof window === 'undefined' || !window.location.hash.includes('access_token=')) return;
-  const params = new URLSearchParams(window.location.hash.slice(1));
-  const access_token = params.get('access_token');
-  const refresh_token = params.get('refresh_token');
-  if (!access_token || !refresh_token) return;
-  writeSession({
-    access_token,
-    refresh_token,
-    expires_in: Number(params.get('expires_in')) || undefined,
-    user: { id: '' }
-  });
-  window.history.replaceState(null, '', window.location.pathname + window.location.search);
+export function consumeRedirectSession(): AuthRedirectResult {
+  lastRedirectResult = { kind: null };
+  if (typeof window === 'undefined') return lastRedirectResult;
+
+  const hash = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+  const query = new URLSearchParams(window.location.search);
+  const authKeys = ['access_token', 'refresh_token', 'expires_in', 'expires_at', 'token_type', 'type', 'error', 'error_code', 'error_description', 'token_hash', 'token'];
+  const hasAuthParams = authKeys.some((key) => hash.has(key) || query.has(key));
+  if (!hasAuthParams) return lastRedirectResult;
+
+  const read = (key: string) => hash.get(key) || query.get(key);
+  const error = read('error_description') || read('error');
+  const errorCode = read('error_code');
+  const type = read('type');
+  const accessToken = read('access_token');
+  const refreshToken = read('refresh_token');
+  const tokenHash = read('token_hash') || (type === 'recovery' ? read('token') : null);
+
+  if (error) {
+    cleanAuthRedirectUrl();
+    lastRedirectResult = {
+      kind: 'error',
+      error: errorCode === 'otp_expired' || /expired/i.test(error)
+        ? 'This link has expired. Request a new password reset link.'
+        : error
+    };
+    return lastRedirectResult;
+  }
+
+  if (type === 'recovery') {
+    if (accessToken && refreshToken) {
+      writeSession({
+        access_token: accessToken,
+        refresh_token: refreshToken,
+        expires_in: Number(read('expires_in')) || undefined,
+        user: { id: '' }
+      });
+      markPasswordRecovery(true);
+      cleanAuthRedirectUrl();
+      lastRedirectResult = { kind: 'recovery' };
+      return lastRedirectResult;
+    }
+    if (tokenHash) {
+      pendingRecoveryTokenHash = tokenHash;
+      markPasswordRecovery(true);
+      cleanAuthRedirectUrl();
+      lastRedirectResult = { kind: 'recovery' };
+      return lastRedirectResult;
+    }
+    cleanAuthRedirectUrl();
+    lastRedirectResult = { kind: 'error', error: 'This reset link is invalid or has expired. Request a new one.' };
+    return lastRedirectResult;
+  }
+
+  if (accessToken && refreshToken) {
+    writeSession({
+      access_token: accessToken,
+      refresh_token: refreshToken,
+      expires_in: Number(read('expires_in')) || undefined,
+      user: { id: '' }
+    });
+    cleanAuthRedirectUrl();
+    lastRedirectResult = { kind: 'session' };
+    return lastRedirectResult;
+  }
+
+  cleanAuthRedirectUrl();
+  return lastRedirectResult;
 }
 
 // Runs once when the app boots, before any screen reads the session.

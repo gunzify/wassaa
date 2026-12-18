@@ -86,7 +86,7 @@ WASSAA will launch across Nigeria rather than only Lagos and Abuja. Its first re
 6. Intentions: Long-term relationship, Marriage, Casual dating, or Discreet connections.
 7. Discovery preferences: Gender, age range, and profession discovery preferences. Discovery is worldwide; no location or distance filter is applied.
 8. Complete Profile: Display name, profile photo, bio, and interest tags.
-9. Identity Verification: Upload valid Government ID (e.g. NIN, Passport) + Live Biometric Selfie. Zero-storage policy guarantees ID images are processed in-memory and immediately destroyed.
+9. Identity Verification: Upload a valid government ID (e.g. national ID, passport, driver's licence or residence permit) + Live Biometric Selfie. Zero-storage policy guarantees ID images are processed in-memory and immediately destroyed.
 10. Activation: Successful verification and one-time ₦1,500 verification fee activates full discovery.`
     },
     {

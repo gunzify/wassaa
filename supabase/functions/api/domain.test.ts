@@ -26,6 +26,11 @@ test('onboarding requires every minimum field and an adult member', () => {
   assert.equal(isOnboardingComplete({ ...completeProfile, profession_category: 'Military', profession_title: '' }, now), true);
   // Civilians still need one.
   assert.equal(isOnboardingComplete({ ...completeProfile, profession_category: 'Tech', profession_title: '' }, now), false);
+  // Inclusive gender options and discovery preferences.
+  assert.equal(isOnboardingComplete({ ...completeProfile, gender: 'nonbinary' }, now), true);
+  assert.equal(isOnboardingComplete({ ...completeProfile, gender: 'other' }, now), true);
+  assert.equal(isOnboardingComplete({ ...completeProfile, match_preferences: { gender: 'nonbinary', minAge: 25, maxAge: 45 } }, now), true);
+  assert.equal(isOnboardingComplete({ ...completeProfile, gender: 'unspecified' }, now), false);
 });
 
 test('great-circle distance handles known and identical points', () => {

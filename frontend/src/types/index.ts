@@ -23,6 +23,33 @@ export type UniformedService =
   // worldwide, so the type stays open while keeping editor hints above.
   | (string & Record<never, never>);
 
+export type Gender = 'female' | 'male' | 'nonbinary' | 'other';
+
+export type Sexuality =
+  | 'straight'
+  | 'gay'
+  | 'lesbian'
+  | 'bisexual'
+  | 'pansexual'
+  | 'queer'
+  | 'asexual'
+  | 'demisexual'
+  | 'questioning'
+  | 'other'
+  | 'prefer_not_to_say';
+
+export type SexualityPreference = 'any' | 'same' | Exclude<Sexuality, 'prefer_not_to_say'>;
+
+export type DiscoveryGender = 'men' | 'women' | 'nonbinary' | 'everyone';
+
+export type DocumentType =
+  | 'NationalID'
+  | 'Passport'
+  | 'DriversLicense'
+  | 'ResidencePermit'
+  | 'ServiceID'
+  | 'OtherGovernmentID';
+
 export type VisibilitySetting = 'public' | 'matches' | 'private';
 
 export interface UserPrivacySettings {
@@ -38,7 +65,7 @@ export interface VerificationData {
   verifiedAt?: string;
   hasGovernmentId: boolean;
   hasLiveSelfie: boolean;
-  documentType?: 'NIN' | 'Passport' | 'DriversLicense' | 'ServiceWarrant';
+  documentType?: DocumentType;
 }
 
 export interface ProfilePrompt {
@@ -48,9 +75,11 @@ export interface ProfilePrompt {
 }
 
 export interface MatchPreferences {
-  gender: 'men' | 'women' | 'everyone';
+  gender: DiscoveryGender;
   minAge: number;
   maxAge: number;
+  /** Optional for legacy profiles; 'any' means sexuality does not filter discovery. */
+  sexuality?: SexualityPreference;
   openToRelocation?: boolean;
 }
 
@@ -76,7 +105,8 @@ export interface UserProfile {
   /** True once a mobile number is confirmed on this account (optional). */
   phoneVerified?: boolean;
   age?: number;
-  gender?: 'female' | 'male';
+  gender?: Gender;
+  sexuality?: Sexuality | null;
   birthDate?: string;
   pronouns?: string;
   professionCategory: ProfessionCategory;

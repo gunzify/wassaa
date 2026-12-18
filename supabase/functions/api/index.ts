@@ -203,7 +203,7 @@ function profileForViewer(p: Row, viewerId: string, mutual = false) {
     ...(p.id === viewerId ? { email: p.email || undefined, phone: p.phone || undefined, hasPreciseLocation: p.location_lat != null && p.location_lng != null, credits: p.credits ?? 0, accountStatus: accountStatusOf(p), restrictionReason: p.restriction_reason || undefined, creditRegionSupported: creditRegionSupported(p.country_code), freeChat: isFreeChat(p), dailyCreditAllowance: dailyCreditAllowance(p) } : {}),
     phoneVerified: Boolean(p.phone),
     ...(p.id === viewerId && p.birth_date ? { birthDate: p.birth_date } : {}), age: ageOf(p.birth_date),
-    gender: p.gender || undefined, pronouns: p.pronouns || undefined,
+    gender: p.gender || undefined, sexuality: p.sexuality || undefined, pronouns: p.pronouns || undefined,
     professionCategory: p.profession_category || 'Others', professionTitle: p.profession_title || undefined,
     classOfService: p.class_of_service || undefined, orgRole: p.org_role || undefined, skill: p.skill || undefined,
     companyOrOrg: p.company_or_org || undefined,
@@ -1253,7 +1253,7 @@ async function adminRoute(db: ReturnType<typeof createClient>, user: Row, path: 
     if (search) q = q.ilike('name', `%${search.replace(/[%_]/g, '')}%`);
     if (/^[A-Z]{2}$/.test(country)) q = q.eq('country_code', country);
     if (['military','police','paramilitary','civilian'].includes(cls)) q = q.eq('class_of_service', cls);
-    if (gender === 'female' || gender === 'male') q = q.eq('gender', gender);
+    if (['female', 'male', 'nonbinary', 'other'].includes(gender)) q = q.eq('gender', gender);
     if (active === '1') q = q.eq('npc_active', true);
     if (active === '0') q = q.eq('npc_active', false);
     if (params.get('curated') === '1') q = q.eq('npc->>curated', 'true');
@@ -1390,9 +1390,19 @@ async function adminRoute(db: ReturnType<typeof createClient>, user: Row, path: 
       update.country_code = code;
     }
     if (b.gender !== undefined) {
-      const gender = enumValue(b.gender, ['female', 'male']);
+      const gender = enumValue(b.gender, ['female', 'male', 'nonbinary', 'other']);
       if (!gender) return err('Choose a valid gender.', 400, origin);
       update.gender = gender;
+    }
+    if (b.sexuality !== undefined) {
+      if (b.sexuality === null || b.sexuality === '') update.sexuality = null;
+      else {
+        const sexuality = enumValue(b.sexuality, [
+          'straight','gay','lesbian','bisexual','pansexual','queer','asexual','demisexual','questioning','other','prefer_not_to_say'
+        ]);
+        if (!sexuality) return err('Choose a valid sexuality.', 400, origin);
+        update.sexuality = sexuality;
+      }
     }
     if (typeof b.birthDate === 'string') {
       const birth = b.birthDate, age = ageOf(birth);
@@ -1932,11 +1942,11 @@ Deno.serve(async (req) => {
     }
     if (path === '/me/profile' && req.method === 'GET') return json({ user: profilePayload(profile) }, 200, origin);
     if (path === '/me/profile' && req.method === 'PATCH') {
-      const b = await getBody(); const fields: Record<string, string> = { name: 'name', birthDate: 'birth_date', gender: 'gender', pronouns: 'pronouns', professionCategory: 'profession_category', professionTitle: 'profession_title', companyOrOrg: 'company_or_org', service: 'service', dutyStation: 'duty_station', educationLevel: 'education_level', almaMater: 'alma_mater', city: 'city', state: 'state', countryCode: 'country_code', bio: 'bio', datingGoal: 'dating_goal', orgRole: 'org_role', skill: 'skill' };
+      const b = await getBody(); const fields: Record<string, string> = { name: 'name', birthDate: 'birth_date', gender: 'gender', sexuality: 'sexuality', pronouns: 'pronouns', professionCategory: 'profession_category', professionTitle: 'profession_title', companyOrOrg: 'company_or_org', service: 'service', dutyStation: 'duty_station', educationLevel: 'education_level', almaMater: 'alma_mater', city: 'city', state: 'state', countryCode: 'country_code', bio: 'bio', datingGoal: 'dating_goal', orgRole: 'org_role', skill: 'skill' };
       const update: Row = {};
       for (const [key, column] of Object.entries(fields)) if (b[key] !== undefined && typeof b[key] === 'string') update[column] = cleanString(b[key], ({ name: 60, bio: 1000, service: 80, profession_title: 80, city: 100, state: 100, duty_station: 120, education_level: 80, alma_mater: 120, org_role: 20, skill: 60 } as Record<string, number>)[column] || 150);
       // Role/skill taxonomy (KB §18A): empty strings clear back to null.
-      for (const col of ['org_role', 'skill']) if (update[col] === '') update[col] = null;
+      for (const col of ['org_role', 'skill', 'sexuality']) if (update[col] === '') update[col] = null;
       if (update.country_code !== undefined) {
         const code = String(update.country_code).toUpperCase();
         if (!/^[A-Z]{2}$/.test(code)) return err('Choose a valid country.', 400, origin);
@@ -1958,7 +1968,10 @@ Deno.serve(async (req) => {
         if (!/^\d{4}-\d{2}-\d{2}$/.test(update.birth_date) || Number.isNaN(birth.getTime()) || birth.toISOString().slice(0, 10) !== update.birth_date) return err('Enter a valid date of birth.', 400, origin);
         if (age == null || age < 18 || age > 110) return err('You must be at least 18 years old to use Wassaa.', 400, origin);
       }
-      if (update.gender !== undefined && !['female','male'].includes(update.gender)) return err('Choose a valid gender.', 400, origin);
+      if (update.gender !== undefined && !['female','male','nonbinary','other'].includes(update.gender)) return err('Choose a valid gender.', 400, origin);
+      if (update.sexuality !== undefined && update.sexuality !== null && ![
+        'straight','gay','lesbian','bisexual','pansexual','queer','asexual','demisexual','questioning','other','prefer_not_to_say'
+      ].includes(update.sexuality)) return err('Choose a valid sexuality.', 400, origin);
       if (update.name !== undefined && !update.name) return err('Name cannot be empty.', 400, origin);
       if (Array.isArray(b.photos)) update.photos = ownedPhotoValues(uid, b.photos, profile.photos || []);
       if (Array.isArray(b.interests)) update.interests = b.interests.map((v: unknown) => cleanString(v, 80)).filter(Boolean).slice(0, 8);
@@ -1983,9 +1996,22 @@ Deno.serve(async (req) => {
     if (path === '/me/preferences' && req.method === 'PATCH') {
       const b = await getBody(); const minAge = Math.min(80, Math.max(18, Number(b.minAge) || 18)), maxAge = Math.min(99, Math.max(18, Number(b.maxAge) || 60));
       if (minAge > maxAge) return err('minAge cannot exceed maxAge.', 400, origin);
+      if (b.gender !== undefined && !['men','women','nonbinary','everyone'].includes(String(b.gender))) {
+        return err('Choose a valid discovery preference.', 400, origin);
+      }
+      if (b.sexuality !== undefined && ![
+        'any','same','straight','gay','lesbian','bisexual','pansexual','queer','asexual','demisexual','questioning','other','prefer_not_to_say'
+      ].includes(String(b.sexuality))) {
+        return err('Choose a valid sexuality preference.', 400, origin);
+      }
       // Discovery is worldwide and age-first. Distance is not a preference; a
       // stale maxDistanceKm from an older client is ignored instead of saved.
-      const preferences: Row = { gender: ['men','women','everyone'].includes(String(b.gender)) ? b.gender : 'everyone', minAge, maxAge };
+      const preferences: Row = {
+        gender: ['men','women','nonbinary','everyone'].includes(String(b.gender)) ? b.gender : 'everyone',
+        minAge,
+        maxAge,
+        sexuality: b.sexuality !== undefined ? b.sexuality : 'any'
+      };
       const { error } = await db.from('profiles').update({ match_preferences: preferences, updated_at: new Date().toISOString() }).eq('id', uid);
       if (error) return err('Could not update preferences.', 500, origin);
       return json({ success: true, preferences }, 200, origin);
@@ -2406,14 +2432,17 @@ Deno.serve(async (req) => {
     }
     if (path === '/verification/submit' && req.method === 'POST') {
       const limited = await allowAction('verification', 5, 86400); if (limited) return err('Verification submission limit reached. Contact support if your documents keep being rejected.', 429, origin);
-      const b = await getBody(), types = ['NIN','Passport','DriversLicense','ServiceID'];
-      if (!types.includes(String(b.documentType))) return err('documentType must be NIN, Passport, DriversLicense or ServiceID.', 400, origin);
+      const b = await getBody(), types = ['NationalID','NIN','Passport','DriversLicense','ResidencePermit','ServiceID','OtherGovernmentID'];
+      if (!types.includes(String(b.documentType))) return err('Choose a valid government ID type.', 400, origin);
+      // Keep the legacy NIN alias accepted for already-shipped clients, but store
+      // the global document type for new submissions.
+      const documentType = b.documentType === 'NIN' ? 'NationalID' : String(b.documentType);
       const idDoc = b.idDocKey || b.idDocDataUrl, selfie = b.selfieKey || b.selfieDataUrl;
       if (!isStorageKey(idDoc) || !String(idDoc).startsWith(`verification/${uid}/`) || !isStorageKey(selfie) || !String(selfie).startsWith(`verification/${uid}/`)) return err('Upload the ID and selfie through secure storage first.', 400, origin);
       // Deliberate privacy decision (KB 2026-11-05): the product captures no
       // document number at all, so the stored mask stays empty. Keep the RPC
       // argument explicit rather than accepting a client-supplied mask.
-      const { data: submission, error } = await db.rpc('wassaa_submit_verification', { p_user: uid, p_document_type: b.documentType, p_document_number_masked: '', p_id_doc_url: idDoc, p_selfie_url: selfie });
+      const { data: submission, error } = await db.rpc('wassaa_submit_verification', { p_user: uid, p_document_type: documentType, p_document_number_masked: '', p_id_doc_url: idDoc, p_selfie_url: selfie });
       if (error) return err('Could not submit verification.', 500, origin);
       const outcome = Array.isArray(submission) ? submission[0] : submission;
       if (outcome?.result === 'verified') return err('This account is already verified.', 409, origin);

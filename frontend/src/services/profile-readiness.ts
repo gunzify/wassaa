@@ -28,7 +28,7 @@ export function getProfileCompletion(profile: Partial<UserProfile> | null | unde
   if (!profile?.datingGoal) missing.push('dating intention');
 
   const preferences = profile?.matchPreferences;
-  if (!preferences || !['men', 'women', 'everyone'].includes(preferences.gender) ||
+  if (!preferences || !['men', 'women', 'nonbinary', 'everyone'].includes(preferences.gender) ||
       !Number.isFinite(preferences.minAge) || !Number.isFinite(preferences.maxAge) ||
       preferences.minAge < 18 || preferences.maxAge < preferences.minAge) {
     missing.push('match preferences');

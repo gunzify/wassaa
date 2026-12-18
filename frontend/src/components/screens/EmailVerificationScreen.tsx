@@ -13,12 +13,13 @@ interface EmailVerificationScreenProps {
   onGoogleError: (message: string) => void;
   googleBusy: boolean;
   onSwitchMode: () => void;
+  onForgotPassword: () => void;
 }
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[A-Za-z]{2,}$/;
 const MIN_PASSWORD = 8;
 
-export const EmailVerificationScreen: React.FC<EmailVerificationScreenProps> = ({ mode, onVerified, onGoogleCredential, onGoogleError, googleBusy, onSwitchMode }) => {
+export const EmailVerificationScreen: React.FC<EmailVerificationScreenProps> = ({ mode, onVerified, onGoogleCredential, onGoogleError, googleBusy, onSwitchMode, onForgotPassword }) => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
@@ -216,6 +217,18 @@ export const EmailVerificationScreen: React.FC<EmailVerificationScreenProps> = (
           )}
           {!passwordValid && password.length > 0 && (
             <p className="-mt-1 text-[0.74rem] text-[#9C958D]">{MIN_PASSWORD} characters minimum</p>
+          )}
+
+          {!isSignup && (
+            <div className="-mt-2 flex justify-end">
+              <button
+                type="button"
+                onClick={onForgotPassword}
+                className="px-1 text-[0.78rem] font-medium text-[#B85A3C] underline underline-offset-2 transition-colors hover:text-[#A04E33]"
+              >
+                Forgot password?
+              </button>
+            </div>
           )}
 
           {isSignup && passwordField('wassaa-confirm', 'Confirm password', confirm, setConfirm, 'new-password', 'Repeat your password')}

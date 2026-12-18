@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowRight, LockKeyhole, ShieldCheck, Sparkles } from 'lucide-react';
+import { ArrowRight, Coins, LockKeyhole, ShieldCheck } from 'lucide-react';
 import { WassaaLogo } from '../common/WassaaLogo';
 import { HeroFilm } from '../common/HeroFilm';
 import { LEGAL_LINKS, LEGAL_LINK_PROPS } from '../../constants/legal';
@@ -130,7 +130,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
                   Private by design
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <Sparkles className="h-3.5 w-3.5 text-[#E8B49B]" />
+                  <Coins className="h-3.5 w-3.5 text-[#E8B49B]" />
                   25 welcome credits
                 </span>
               </div>

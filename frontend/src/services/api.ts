@@ -1,4 +1,4 @@
-import { UserProfile, UserPrivacySettings, MatchItem, ChatMessage, SubscriptionTier, MatchPreferences, CreditPack } from '../types';
+import { UserProfile, UserPrivacySettings, MatchItem, ChatMessage, SubscriptionTier, MatchPreferences, CreditPack, Gender } from '../types';
 
 /** Live credit pricing from /billing/entitlements — drives composer hints. */
 export interface Pricing {
@@ -23,7 +23,8 @@ import {
   supabaseApiKey
 } from './supabase-auth';
 
-const BASE_URL = `${import.meta.env.VITE_SUPABASE_URL?.replace(/\/$/, '') || ''}/functions/v1/api`;
+const SUPABASE_BASE_URL = import.meta.env.VITE_SUPABASE_URL?.replace(/\/$/, '') || '';
+const BASE_URL = `${SUPABASE_BASE_URL}/functions/v1/api`;
 
 export interface ClientProfile {
   id: string;
@@ -33,7 +34,8 @@ export interface ClientProfile {
   phoneVerified?: boolean;
   birthDate?: string;
   age?: number;
-  gender?: 'female' | 'male';
+  gender?: Gender;
+  sexuality?: UserProfile['sexuality'];
   pronouns?: string;
   professionCategory: string;
   professionTitle?: string;
@@ -89,6 +91,65 @@ async function fetchJson<T>(url: string, options: RequestInit = {}): Promise<T> 
 const post = (url: string, body?: unknown) =>
   fetchJson<Record<string, unknown>>(url, { method: 'POST', body: JSON.stringify(body || {}) });
 
+/**
+ * Calls an authenticated Supabase RPC directly. Used for identity fields and
+ * verification document types that the currently deployed Edge API revision
+ * predates; the Edge API source supports the same inputs on its next deploy.
+ */
+async function supabaseRpc<T>(name: string, args: Record<string, unknown>): Promise<T> {
+  const token = await getAccessToken();
+  if (!token) {
+    const e = new Error('Please sign in again.');
+    (e as Error & { status?: number }).status = 401;
+    throw e;
+  }
+  const res = await fetch(`${SUPABASE_BASE_URL}/rest/v1/rpc/${name}`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      apikey: supabaseApiKey(),
+      Authorization: `Bearer ${token}`
+    },
+    body: JSON.stringify(args)
+  });
+  const data = await res.json().catch(() => ({}));
+  if (res.status === 401) clearSession();
+  if (!res.ok) {
+    const message = typeof data?.message === 'string'
+      ? data.message
+      : typeof data?.error === 'string'
+        ? data.error
+        : `Request failed (${res.status})`;
+    throw new Error(message);
+  }
+  return data as T;
+}
+
+/** Hydrate gender/sexuality for profiles returned by the older Edge API revision. */
+async function attachProfileIdentity(profiles: ClientProfile[]): Promise<ClientProfile[]> {
+  const ids = Array.from(new Set(profiles.map((profile) => profile.id).filter(Boolean)));
+  if (!ids.length) return profiles;
+  try {
+    const rows = await supabaseRpc<{ id: string; gender?: string | null; sexuality?: string | null }[]>(
+      'wassaa_profile_identity',
+      { p_ids: ids }
+    );
+    if (!Array.isArray(rows) || !rows.length) return profiles;
+    const byId = new Map(rows.map((row) => [row.id, row]));
+    return profiles.map((profile) => {
+      const row = byId.get(profile.id);
+      if (!row) return profile;
+      return {
+        ...profile,
+        gender: (row.gender as Gender | null) ?? profile.gender,
+        sexuality: (row.sexuality as ClientProfile['sexuality']) ?? profile.sexuality
+      };
+    });
+  } catch {
+    return profiles;
+  }
+}
+
 /** Map backend ClientProfile to the app's UserProfile for screens. */
 function toUserProfile(p: ClientProfile, fallback?: Partial<UserProfile>): UserProfile {
   return {
@@ -98,6 +159,7 @@ function toUserProfile(p: ClientProfile, fallback?: Partial<UserProfile>): UserP
     phoneVerified: p.phoneVerified ?? Boolean(p.phone),
     age: p.age,
     gender: p.gender,
+    sexuality: p.sexuality ?? undefined,
     birthDate: p.birthDate,
     pronouns: p.pronouns,
     professionCategory: (p.professionCategory as UserProfile['professionCategory']) || 'Others',
@@ -170,19 +232,21 @@ export const WassaaApi = {
   async fetchSession(): Promise<UserProfile | null> {
     if (!await getAccessToken()) return null;
     const res = await fetchJson<{ user: ClientProfile }>(`${BASE_URL}/auth/session`);
-    return toUserProfile(res.user);
+    if (!res.user) return null;
+    const [user] = await attachProfileIdentity([res.user]);
+    return toUserProfile(user);
   },
 
   // ---- Me ----
   async getProfile(): Promise<UserProfile> {
     const res = await fetchJson<{ user: ClientProfile }>(`${BASE_URL}/me/profile`);
-    return toUserProfile(res.user);
+    const [user] = await attachProfileIdentity([res.user]);
+    return toUserProfile(user);
   },
   async updateProfile(updates: Partial<UserProfile>): Promise<UserProfile> {
     const body: Record<string, unknown> = {};
     if (updates.name !== undefined) body.name = updates.name;
     if (updates.birthDate !== undefined) body.birthDate = updates.birthDate;
-    if (updates.gender !== undefined) body.gender = updates.gender;
     if (updates.pronouns !== undefined) body.pronouns = updates.pronouns;
     if (updates.professionCategory !== undefined) body.professionCategory = updates.professionCategory;
     if (updates.professionTitle !== undefined) body.professionTitle = updates.professionTitle;
@@ -205,14 +269,29 @@ export const WassaaApi = {
     if (updates.orgRole !== undefined) body.orgRole = updates.orgRole;
     if (updates.skill !== undefined) body.skill = updates.skill;
     const res = await fetchJson<{ user: ClientProfile | null }>(`${BASE_URL}/me/profile`, { method: 'PATCH', body: JSON.stringify(body) });
-    return toUserProfile(res.user || (updates as UserProfile));
+    const identityChanged = updates.gender !== undefined || updates.sexuality !== undefined;
+    let identity: { gender?: Gender | null; sexuality?: UserProfile['sexuality'] } = {};
+    if (identityChanged) {
+      identity = await supabaseRpc<{ gender?: Gender | null; sexuality?: UserProfile['sexuality'] }>(
+        'wassaa_update_my_identity',
+        {
+          p_gender: updates.gender ?? null,
+          p_sexuality: updates.sexuality ?? null
+        }
+      );
+    }
+    return toUserProfile({ ...(res.user || (updates as unknown as ClientProfile)), ...identity });
   },
   async updatePrivacy(privacy: Partial<UserPrivacySettings>): Promise<UserPrivacySettings> {
     const res = await fetchJson<{ privacy: UserPrivacySettings; user: ClientProfile }>(`${BASE_URL}/me/privacy`, { method: 'PATCH', body: JSON.stringify(privacy) });
     return res.privacy;
   },
   async updatePreferences(prefs: Partial<MatchPreferences>): Promise<MatchPreferences> {
-    return fetchJson(`${BASE_URL}/me/preferences`, { method: 'PATCH', body: JSON.stringify(prefs) });
+    const res = await supabaseRpc<{ preferences: MatchPreferences }>(
+      'wassaa_update_my_preferences',
+      { p_preferences: prefs }
+    );
+    return res.preferences;
   },
   async deleteAccount(): Promise<void> {
     await fetchJson(`${BASE_URL}/me/account`, { method: 'DELETE' });
@@ -226,7 +305,8 @@ export const WassaaApi = {
       if (v !== undefined && v !== '' && v !== 'All') q.set(k, String(v));
     }
     const res = await fetchJson<{ profiles: ClientProfile[]; total: number }>(`${BASE_URL}/discovery?${q.toString()}`);
-    return { profiles: res.profiles.map((p) => toUserProfile(p)), total: res.total };
+    const profiles = await attachProfileIdentity(res.profiles || []);
+    return { profiles: profiles.map((p) => toUserProfile(p)), total: res.total };
   },
 
   // ---- Swipes ----
@@ -243,7 +323,8 @@ export const WassaaApi = {
     const res = await fetchJson<{ likes: ClientProfile[]; locked?: boolean; cost?: number }>(
       `${BASE_URL}/likes/received${opts?.reveal ? '?reveal=1' : ''}`
     );
-    return { likes: (res.likes || []).map((l) => toUserProfile(l)), locked: Boolean(res.locked), cost: res.cost };
+    const likes = await attachProfileIdentity(res.likes || []);
+    return { likes: likes.map((l) => toUserProfile(l)), locked: Boolean(res.locked), cost: res.cost };
   },
   async boost(): Promise<{ boostedUntil: string; balance: number }> {
     const res = await post(`${BASE_URL}/me/boost`);
@@ -255,9 +336,10 @@ export const WassaaApi = {
     const res = await fetchJson<{
       matches: { id: string; matchedAt: string; profile: ClientProfile; lastMessage: string; lastMessageTime: string; unread: number; cold?: boolean; mutual?: boolean }[];
     }>(`${BASE_URL}/matches`);
-    return res.matches.map((m) => ({
+    const hydrated = await attachProfileIdentity(res.matches.map((m) => m.profile));
+    return res.matches.map((m, index) => ({
       id: m.id,
-      profile: toUserProfile(m.profile),
+      profile: toUserProfile(hydrated[index]),
       matchedAt: m.matchedAt,
       lastMessage: m.lastMessage,
       lastMessageTime: m.lastMessageTime,
@@ -315,7 +397,16 @@ export const WassaaApi = {
     idDocKey?: string;
     selfieKey?: string;
   }): Promise<{ status: string; message: string }> {
-    const res = await post(`${BASE_URL}/verification/submit`, payload);
+    // Direct RPC accepts the global document-type set immediately while the
+    // hosted Edge API revision still only knows the older list.
+    const res = await supabaseRpc<{ status?: string; message?: string }>(
+      'wassaa_submit_my_verification',
+      {
+        p_document_type: payload.documentType,
+        p_id_doc_url: payload.idDocKey || '',
+        p_selfie_url: payload.selfieKey || ''
+      }
+    );
     return { status: String(res.status || 'pending'), message: String(res.message || '') };
   },
 

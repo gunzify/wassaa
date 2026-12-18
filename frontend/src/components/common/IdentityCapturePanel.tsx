@@ -1,16 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Camera, Check, CreditCard, Image as ImageIcon, RefreshCw, ShieldCheck, X } from 'lucide-react';
 import { WassaaApi } from '../../services/api';
+import { CIVILIAN_DOCUMENT_TYPES, UNIFORMED_DOCUMENT_TYPES } from '../../constants/identity';
+import type { DocumentType } from '../../types';
 
 /** Uniformed members submit their service ID; civilians pick a government ID. */
-const CIVILIAN_DOCUMENT_TYPES = [
-  { id: 'NIN', label: 'National ID (NIN slip or card)' },
-  { id: 'Passport', label: 'International passport' },
-  { id: 'DriversLicense', label: "Driver's licence" },
-] as const;
-const UNIFORMED_DOCUMENT_TYPES = [
-  { id: 'ServiceID', label: 'Military / Force ID' },
-] as const;
 
 interface IdentityCapturePanelProps {
   /** Fires once the submission is accepted. */
@@ -33,7 +27,7 @@ export const IdentityCapturePanel: React.FC<IdentityCapturePanelProps> = ({ onSu
   const [hasSelfie, setHasSelfie] = useState(false);
   const [activeModal, setActiveModal] = useState<'id' | 'selfie' | null>(null);
 
-  const [selectedDoc, setSelectedDoc] = useState<string>(uniformed ? 'ServiceID' : 'NIN');
+  const [selectedDoc, setSelectedDoc] = useState<DocumentType>(uniformed ? 'ServiceID' : 'NationalID');
   const [idDocDataUrl, setIdDocDataUrl] = useState<string | null>(null);
   const [selfieDataUrl, setSelfieDataUrl] = useState<string | null>(null);
   // Kept so the original files can be uploaded straight to object storage.
@@ -192,7 +186,7 @@ export const IdentityCapturePanel: React.FC<IdentityCapturePanelProps> = ({ onSu
                 {uniformed ? 'Service ID' : 'Government ID'}
               </span>
               <span className="text-xs text-[#6B665F] block truncate">
-                {uniformed ? 'Military or force ID' : 'National ID, passport or licence'}
+                {uniformed ? 'Military, police or force ID' : 'National ID, passport, licence or permit'}
               </span>
             </span>
           </span>

@@ -31,7 +31,7 @@ export function isOnboardingComplete(profile: ProfileRecord, now = new Date()): 
   const interests = Array.isArray(profile.interests) ? profile.interests.filter((item) => clean(item, 80)) : [];
   return name.length >= 2 && name !== 'New member'
     && age != null && age >= 18 && age <= 110
-    && ['female', 'male'].includes(String(profile.gender))
+    && ['female', 'male', 'nonbinary', 'other'].includes(String(profile.gender))
     && Array.isArray(profile.photos) && profile.photos.length >= 2
     && Boolean(clean(profile.profession_category, 60)
       && (isUniformedCategory(profile.profession_category) || clean(profile.profession_title, 80)))
@@ -39,7 +39,7 @@ export function isOnboardingComplete(profile: ProfileRecord, now = new Date()): 
     && clean(profile.bio, 1000).length >= 10
     && interests.length >= 3
     && Boolean(clean(profile.dating_goal, 40))
-    && ['men', 'women', 'everyone'].includes(String(preferences.gender))
+    && ['men', 'women', 'nonbinary', 'everyone'].includes(String(preferences.gender))
     && Number(preferences.minAge) >= 18
     && Number(preferences.maxAge) >= Number(preferences.minAge);
 }

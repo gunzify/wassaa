@@ -16,6 +16,9 @@ import {
   LifestyleHabits,
   ValuesAndFamily,
   CreditPack,
+  Gender,
+  Sexuality,
+  SexualityPreference,
 } from '../../types';
 import { WassaaApi } from '../../services/api';
 import { packPriceLabel } from '../../lib/money';
@@ -24,6 +27,12 @@ import { preparePhoto } from '../../services/media';
 import { track } from '../../services/analytics';
 import { ORG_ROLES, skillsForCategory } from '../../constants/career';
 import { IdentityCapturePanel } from '../common/IdentityCapturePanel';
+import {
+  DISCOVERY_GENDER_OPTIONS,
+  GENDER_OPTIONS,
+  SEXUALITY_OPTIONS,
+  SEXUALITY_PREFERENCE_OPTIONS,
+} from '../../constants/identity';
 
 interface RealDatingOnboardingFlowProps {
   initialUser?: UserProfile;
@@ -103,7 +112,7 @@ const STEP_NAMES = [
 ] as const;
 const resumeStep = (user?: UserProfile): number => {
   if (!user?.datingGoal) return 1;
-  if (!user.name || user.name === 'New member' || !user.birthDate || !user.gender) return 2;
+  if (!user.name || user.name === 'New member' || !user.birthDate || !user.gender || !user.sexuality) return 2;
   if (user.photos.length < 2) return 3;
   // Uniformed members pick a branch and cadre instead of a job title — ranks
   // are deliberately never collected (KB: "WASSAA never shows rank").
@@ -136,7 +145,8 @@ export const RealDatingOnboardingFlow: React.FC<RealDatingOnboardingFlowProps> =
   const [firstName, setFirstName] = useState(existingName.split(' ')[0] || '');
   const [lastName, setLastName] = useState(existingName.split(' ').slice(1).join(' ') || '');
   const [birthDate, setBirthDate] = useState(initialUser?.birthDate || '');
-  const [gender, setGender] = useState<'female' | 'male' | ''>(initialUser?.gender || '');
+  const [gender, setGender] = useState<Gender | ''>(initialUser?.gender || '');
+  const [sexuality, setSexuality] = useState<Sexuality | ''>(initialUser?.sexuality || '');
 
   // Step 3 â€” Photos
   const [photos, setPhotos] = useState<string[]>(initialUser?.photos || []);
@@ -179,6 +189,7 @@ export const RealDatingOnboardingFlow: React.FC<RealDatingOnboardingFlowProps> =
 
   // Step 10 â€” Preferences
   const [prefGender, setPrefGender] = useState<MatchPreferences['gender']>(initialUser?.matchPreferences?.gender || 'everyone');
+  const [prefSexuality, setPrefSexuality] = useState<SexualityPreference>(initialUser?.matchPreferences?.sexuality || 'any');
   const [prefMinAge, setPrefMinAge] = useState(initialUser?.matchPreferences?.minAge || 22);
   const [prefMaxAge, setPrefMaxAge] = useState(initialUser?.matchPreferences?.maxAge || 40);
   const [savingStep, setSavingStep] = useState(false);
@@ -194,7 +205,7 @@ export const RealDatingOnboardingFlow: React.FC<RealDatingOnboardingFlowProps> =
   const canProceed = (): boolean => {
     switch (step) {
       case 1: return !!datingGoal;
-      case 2: return firstName.trim().length >= 2 && !!birthDate && !!gender;
+      case 2: return firstName.trim().length >= 2 && !!birthDate && !!gender && !!sexuality;
       case 3: return photos.length >= 2;
       case 4: return !!professionCategory && (isUniformedCategory(professionCategory as ProfessionCategory) || professionTitle.trim().length >= 2);
       case 5: return !!state && city.trim().length >= 2 && /^[A-Z]{2}$/.test((countryCode || customCountryCode).toUpperCase());
@@ -212,7 +223,10 @@ export const RealDatingOnboardingFlow: React.FC<RealDatingOnboardingFlowProps> =
   const saveCurrentStep = async () => {
     if (step === 1) await WassaaApi.updateProfile({ datingGoal });
     if (step === 2) await WassaaApi.updateProfile({
-      name: `${firstName.trim()} ${lastName.trim()}`.trim(), birthDate, gender: gender as 'female' | 'male'
+      name: `${firstName.trim()} ${lastName.trim()}`.trim(),
+      birthDate,
+      gender: gender as Gender,
+      sexuality: (sexuality || undefined) as Sexuality | undefined,
     });
     if (step === 3) await WassaaApi.updateProfile({ photos });
     if (step === 4) await WassaaApi.updateProfile({
@@ -237,7 +251,7 @@ export const RealDatingOnboardingFlow: React.FC<RealDatingOnboardingFlowProps> =
     if (step === 8) await WassaaApi.updateProfile({ values: { faith: faith || undefined, faithImportance, familyPlans } });
     if (step === 9) await WassaaApi.updateProfile({ interests, prompts });
     if (step === 10) await WassaaApi.updatePreferences({
-      gender: prefGender, minAge: prefMinAge, maxAge: prefMaxAge,
+      gender: prefGender, minAge: prefMinAge, maxAge: prefMaxAge, sexuality: prefSexuality,
     });
   };
 
@@ -277,7 +291,8 @@ export const RealDatingOnboardingFlow: React.FC<RealDatingOnboardingFlowProps> =
       id: initialUser?.id || crypto.randomUUID(),
       name: `${firstName.trim()} ${lastName.trim()}`.trim(),
       age: birthDate ? calculateAge(birthDate) : 25,
-      gender: gender as 'female' | 'male',
+      gender: gender as Gender,
+      sexuality: (sexuality || undefined) as Sexuality | undefined,
       birthDate,
       professionCategory: professionCategory as ProfessionCategory,
       professionTitle: professionTitle.trim(),
@@ -294,7 +309,7 @@ export const RealDatingOnboardingFlow: React.FC<RealDatingOnboardingFlowProps> =
       interests,
       intentions: datingGoal ? [datingGoal] : [],
       datingGoal,
-      matchPreferences: { gender: prefGender, minAge: prefMinAge, maxAge: prefMaxAge },
+      matchPreferences: { gender: prefGender, minAge: prefMinAge, maxAge: prefMaxAge, sexuality: prefSexuality },
       lifestyle: { exercise, drinking, smoking, pets },
       values: { faith: faith || undefined, faithImportance, familyPlans },
       prompts,
@@ -454,20 +469,40 @@ export const RealDatingOnboardingFlow: React.FC<RealDatingOnboardingFlowProps> =
         <div>
           <label className="block text-xs font-semibold text-[#1A1816] mb-2 uppercase tracking-wider font-['Space_Mono',monospace]">I am</label>
           <div className="grid grid-cols-2 gap-3">
-            {(['male', 'female'] as const).map((g) => (
+            {GENDER_OPTIONS.map((option) => (
               <button
-                key={g}
-                onClick={() => setGender(g)}
+                key={option.value}
+                type="button"
+                onClick={() => setGender(option.value)}
+                aria-pressed={gender === option.value}
                 className={`py-3 rounded-xl border text-sm font-medium transition-all ${
-                  gender === g
+                  gender === option.value
                     ? 'border-[#B85A3C] bg-[#F5EAE5] text-[#1A1816]'
                     : 'border-[#E8E4DC] bg-white text-[#6B665F] hover:border-[#B85A3C]/30'
                 }`}
               >
-                {g === 'male' ? 'Man' : 'Woman'}
+                {option.label}
               </button>
             ))}
           </div>
+        </div>
+
+        <div>
+          <label htmlFor="onboarding-sexuality" className="block text-xs font-semibold text-[#1A1816] mb-2 uppercase tracking-wider font-['Space_Mono',monospace]">Sexuality</label>
+          <select
+            id="onboarding-sexuality"
+            value={sexuality}
+            onChange={(e) => setSexuality(e.target.value as Sexuality)}
+            className="w-full px-4 py-3 bg-white border border-[#E8E4DC] rounded-xl text-sm text-[#1A1816] focus:outline-none focus:border-[#B85A3C] focus:ring-1 focus:ring-[#B85A3C]/20 transition-colors appearance-none"
+          >
+            <option value="">Select your sexuality</option>
+            {SEXUALITY_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>{option.label}</option>
+            ))}
+          </select>
+          <p className="text-xs text-[#9C958D] mt-1.5">
+            Shown on your profile unless you choose Prefer not to say. You can change this later in Settings.
+          </p>
         </div>
       </div>
     </>
@@ -940,21 +975,40 @@ export const RealDatingOnboardingFlow: React.FC<RealDatingOnboardingFlowProps> =
       <div className="space-y-7">
         <div>
           <label className="block text-xs font-semibold text-[#1A1816] mb-2 uppercase tracking-wider font-['Space_Mono',monospace]">Show me</label>
-          <div className="grid grid-cols-3 gap-2">
-            {([['men', 'Men'], ['women', 'Women'], ['everyone', 'Everyone']] as const).map(([val, label]) => (
+          <div className="grid grid-cols-2 gap-2">
+            {DISCOVERY_GENDER_OPTIONS.map((option) => (
               <button
-                key={val}
-                onClick={() => setPrefGender(val)}
+                key={option.value}
+                type="button"
+                onClick={() => setPrefGender(option.value)}
+                aria-pressed={prefGender === option.value}
                 className={`py-3 rounded-xl border text-sm font-medium transition-all ${
-                  prefGender === val
+                  prefGender === option.value
                     ? 'border-[#B85A3C] bg-[#F5EAE5] text-[#1A1816]'
                     : 'border-[#E8E4DC] bg-white text-[#6B665F] hover:border-[#B85A3C]/30'
                 }`}
               >
-                {label}
+                {option.label}
               </button>
             ))}
           </div>
+        </div>
+
+        <div>
+          <label htmlFor="onboarding-pref-sexuality" className="block text-xs font-semibold text-[#1A1816] mb-2 uppercase tracking-wider font-['Space_Mono',monospace]">Sexuality</label>
+          <select
+            id="onboarding-pref-sexuality"
+            value={prefSexuality}
+            onChange={(e) => setPrefSexuality(e.target.value as SexualityPreference)}
+            className="w-full px-4 py-3 bg-white border border-[#E8E4DC] rounded-xl text-sm text-[#1A1816] focus:outline-none focus:border-[#B85A3C] focus:ring-1 focus:ring-[#B85A3C]/20 transition-colors appearance-none"
+          >
+            {SEXUALITY_PREFERENCE_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>{option.label}</option>
+            ))}
+          </select>
+          <p className="text-xs text-[#9C958D] mt-1.5">
+            Choose Anyone to keep discovery open. Same as mine or a specific identity filters and helps rank compatible matches.
+          </p>
         </div>
 
         <div>
@@ -991,7 +1045,7 @@ export const RealDatingOnboardingFlow: React.FC<RealDatingOnboardingFlowProps> =
           <p className="text-xs text-[#6B665F]">Your profile is ready. Time to start discovering.</p>
         </div>
         <div className="mt-4 rounded-2xl border border-[#E8E4DC] bg-white p-4 text-xs text-[#6B665F]">
-          Discovery is worldwide. You will see everyone matching your gender and age range, wherever they live. If nobody is in that exact range, we show the closest ages, oldest first.
+          Discovery is worldwide. You will see everyone matching your gender, age range and sexuality preferences, wherever they live. If nobody is in that exact age range, we show the closest ages, oldest first.
         </div>
       </div>
     </>

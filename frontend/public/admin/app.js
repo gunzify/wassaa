@@ -25,6 +25,24 @@
       .replace(/'/g, '&#39;');
   }
 
+  function documentTypeLabel(value) {
+    var labels = {
+      NationalID: 'National ID',
+      NIN: 'National ID',
+      Passport: 'Passport',
+      DriversLicense: "Driver's licence",
+      ResidencePermit: 'Residence permit',
+      ServiceID: 'Service or force ID',
+      OtherGovernmentID: 'Other government ID'
+    };
+    return labels[value] || value || 'Government ID';
+  }
+
+  function genderLabel(value) {
+    var labels = { female: 'Woman', male: 'Man', nonbinary: 'Non-binary', other: 'Other' };
+    return labels[value] || 'Member';
+  }
+
   function fmtDate(iso) {
     if (!iso) return '—';
     var d = new Date(iso);
@@ -487,7 +505,7 @@
           '<div class="card-head">' +
             '<div class="who"><strong>' + esc(p.name || 'Unknown member') + '</strong>' +
               '<span>' + esc(p.professionTitle || p.professionCategory || '') + ' · ' + esc(p.city || '') + '</span></div>' +
-            '<div class="doc">' + esc(item.documentType) + (item.documentNumberMasked ? ' · <b>' + esc(item.documentNumberMasked) + '</b>' : '') + '<br />' + esc(fmtDate(item.submittedAt)) + '</div>' +
+            '<div class="doc">' + esc(documentTypeLabel(item.documentType)) + (item.documentNumberMasked ? ' · <b>' + esc(item.documentNumberMasked) + '</b>' : '') + '<br />' + esc(fmtDate(item.submittedAt)) + '</div>' +
           '</div>' +
           '<div class="media">' +
             '<figure>' + (item.idDocUrl
@@ -502,7 +520,7 @@
           '<div class="facts">' +
             '<div class="fact"><span>Name on profile</span><b>' + esc(p.name || '—') + '</b></div>' +
             '<div class="fact"><span>Date of birth</span><b>' + esc(p.birthDate || '—') + ' (' + esc(p.age || '—') + ')</b></div>' +
-            '<div class="fact"><span>Gender</span><b>' + esc(p.gender || '—') + '</b></div>' +
+            '<div class="fact"><span>Gender</span><b>' + esc(p.gender ? genderLabel(p.gender) : '-') + '</b></div>' +
             '<div class="fact"><span>Phone</span><b>' + esc(p.phone || '—') + '</b></div>' +
             '<div class="fact"><span>Location</span><b>' + esc([p.city, p.state].filter(Boolean).join(', ') || '—') + '</b></div>' +
             '<div class="fact"><span>Region</span><b>' + esc(p.countryCode || 'NG') + (p.regionAttestedCode && p.regionAttestedCode === p.countryCode ? ' · attested' : '') + '</b></div>' +
@@ -928,7 +946,7 @@
         var photos = (p.photos || []).slice(0, 4).map(function (url) { return '<img src="' + esc(url) + '" alt="" data-zoom="' + esc(url) + '" />'; }).join('');
         return '<div class="side">' +
           '<h4>' + label + '</h4>' +
-          '<b>' + esc(p.name) + '</b> · ' + esc(p.age || '—') + ' · ' + esc(p.gender || '—') + '<br />' +
+          '<b>' + esc(p.name) + '</b> · ' + esc(p.age || '—') + ' · ' + esc(p.gender ? genderLabel(p.gender) : '—') + '<br />' +
           esc([p.city, p.state].filter(Boolean).join(', ')) + '<br />' +
           esc([p.classOfService, p.orgRole, p.skill, p.professionTitle].filter(Boolean).join(' · ')) + '<br />' +
           '<span class="mono" style="font-size:11px">' + esc(p.phone || '') + ' · ' + esc(p.email || '') + '</span><br />' +
@@ -942,7 +960,7 @@
         return '<figure style="margin:0">' +
           (v.selfieUrl ? '<img src="' + esc(v.selfieUrl) + '" alt="selfie" data-zoom="' + esc(v.selfieUrl) + '" style="width:100%;aspect-ratio:4/3;object-fit:contain;background:#0b0b0b;cursor:zoom-in" />' : '<div class="missing">Selfie unavailable</div>') +
           (v.idDocUrl ? '<img src="' + esc(v.idDocUrl) + '" alt="ID" data-zoom="' + esc(v.idDocUrl) + '" style="width:100%;aspect-ratio:4/3;object-fit:contain;background:#0b0b0b;cursor:zoom-in;margin-top:4px" />' : '') +
-          '<figcaption class="muted" style="font-size:11px">' + esc(v.documentType || 'Document') + ' ' + esc(v.documentNumberMasked || '') + ' · ' + esc(v.status || '') + '</figcaption>' +
+          '<figcaption class="muted" style="font-size:11px">' + esc(documentTypeLabel(v.documentType)) + ' ' + esc(v.documentNumberMasked || '') + ' · ' + esc(v.status || '') + '</figcaption>' +
         '</figure>';
       }).join('');
       var messages = (ctx.conversation && ctx.conversation.messages) || [];
@@ -1215,7 +1233,7 @@
       section('Identity', 'What the card reads first.') +
       nameBlock +
       field('birthDate', 'Date of birth', n.birthDate, 'YYYY-MM-DD') +
-      selectField('gender', 'Gender', n.gender, [['female', 'Female'], ['male', 'Male']]) +
+      selectField('gender', 'Gender', n.gender, [['female', 'Woman'], ['male', 'Man'], ['nonbinary', 'Non-binary'], ['other', 'Other']]) +
       field('pronouns', 'Pronouns', n.pronouns, 'she/her, he/him') +
       field('countryCode', 'Country code', n.countryCode, 'US, GB, NG…') +
       section('Service & work', 'Cadre replaces rank entirely.') +

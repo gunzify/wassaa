@@ -6,6 +6,7 @@ import {
   Eye, 
   Bell, 
   UserX, 
+  UserRound,
   Check, 
   LogOut, 
   Trash2, 
@@ -45,7 +46,10 @@ import {
   ProfilePrompt, 
   ProfessionCategory, 
   UniformedService,
-  MatchPreferences
+  MatchPreferences,
+  Gender,
+  Sexuality,
+  SexualityPreference
 } from '../../types';
 import { WassaaApi } from '../../services/api';
 import { preparePhoto } from '../../services/media';
@@ -56,6 +60,14 @@ import { VerifiedMark } from '../common/VerifiedMark';
 import { PhotoViewer } from '../common/PhotoViewer';
 import { affiliationLine, locationLine, serviceLine } from '../../lib/profile-display';
 import { LEGAL_LINKS, LEGAL_LINK_PROPS } from '../../constants/legal';
+import {
+  DISCOVERY_GENDER_OPTIONS,
+  GENDER_OPTIONS,
+  SEXUALITY_OPTIONS,
+  SEXUALITY_PREFERENCE_OPTIONS,
+  genderLabel,
+  sexualityLabel,
+} from '../../constants/identity';
 
 interface BlockedItem {
   id: string;
@@ -90,9 +102,9 @@ interface SettingsPrivacyScreenProps {
   onBackToProfile?: () => void;
 }
 
-// Available Nigerian Dating Prompts
+// Conversation starters that work worldwide.
 const POPULAR_PROMPTS = [
-  "A Sunday well spent in Lagos or Abuja looks like...",
+  "A Sunday well spent looks like...",
   "The quickest way to win over my heart is...",
   "My non-negotiables in a long-term partner are...",
   "Together, we could build...",
@@ -121,6 +133,7 @@ export const SettingsPrivacyScreen: React.FC<SettingsPrivacyScreenProps> = ({
   // Modals state
   const [showAddPhotoModal, setShowAddPhotoModal] = useState(false);
   const [showPreviewModal, setShowPreviewModal] = useState(false);
+  const [showEditIdentityModal, setShowEditIdentityModal] = useState(false);
   const [showEditBioModal, setShowEditBioModal] = useState(false);
   const [showEditCareerModal, setShowEditCareerModal] = useState(false);
   const [showEditIntentionsModal, setShowEditIntentionsModal] = useState(false);
@@ -132,6 +145,8 @@ export const SettingsPrivacyScreen: React.FC<SettingsPrivacyScreenProps> = ({
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
 
   // Form states for inline editing
+  const [identityGenderInput, setIdentityGenderInput] = useState<Gender | ''>(currentUser?.gender || '');
+  const [identitySexualityInput, setIdentitySexualityInput] = useState<Sexuality | ''>(currentUser?.sexuality || '');
   const [bioInput, setBioInput] = useState(currentUser?.bio || '');
   const [professionTitleInput, setProfessionTitleInput] = useState(currentUser?.professionTitle || '');
   const [companyInput, setCompanyInput] = useState(currentUser?.companyOrOrg || '');
@@ -145,6 +160,7 @@ export const SettingsPrivacyScreen: React.FC<SettingsPrivacyScreenProps> = ({
   const [minAgeInput, setMinAgeInput] = useState(currentUser?.matchPreferences?.minAge || 22);
   const [maxAgeInput, setMaxAgeInput] = useState(currentUser?.matchPreferences?.maxAge || 40);
   const [prefGenderInput, setPrefGenderInput] = useState<MatchPreferences['gender']>(currentUser?.matchPreferences?.gender || 'everyone');
+  const [prefSexualityInput, setPrefSexualityInput] = useState<SexualityPreference>(currentUser?.matchPreferences?.sexuality || 'any');
   const [preferenceStatus, setPreferenceStatus] = useState('');
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -156,6 +172,7 @@ export const SettingsPrivacyScreen: React.FC<SettingsPrivacyScreenProps> = ({
         gender: prefGenderInput,
         minAge: minAgeInput,
         maxAge: maxAgeInput,
+        sexuality: prefSexualityInput,
       },
     };
     setPreferenceStatus('Saving discovery preferences…');
@@ -245,6 +262,18 @@ export const SettingsPrivacyScreen: React.FC<SettingsPrivacyScreenProps> = ({
     } catch (err) {
       alert(err instanceof Error ? err.message : 'Photo upload failed. Please choose another image and try again.');
     }
+  };
+
+  // Save gender & sexuality
+  const handleSaveIdentity = () => {
+    if (onUpdateUser && currentUser && identityGenderInput && identitySexualityInput) {
+      onUpdateUser({
+        ...currentUser,
+        gender: identityGenderInput,
+        sexuality: identitySexualityInput,
+      });
+    }
+    setShowEditIdentityModal(false);
   };
 
   // Save Bio
@@ -565,6 +594,30 @@ export const SettingsPrivacyScreen: React.FC<SettingsPrivacyScreenProps> = ({
             type="button"
             className="row"
             onClick={() => {
+              setIdentityGenderInput(currentUser?.gender || '');
+              setIdentitySexualityInput(currentUser?.sexuality || '');
+              setShowEditIdentityModal(true);
+            }}
+          >
+            <span className="row-icon">
+              <UserRound className="w-4 h-4" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="row-title block">Gender & sexuality</span>
+              <span className="row-sub block">
+                {[
+                  currentUser?.gender ? genderLabel(currentUser.gender) : null,
+                  currentUser?.sexuality ? sexualityLabel(currentUser.sexuality) : null,
+                ].filter(Boolean).join(' · ') || 'Add your identity'}
+              </span>
+            </span>
+            <ChevronRight className="w-5 h-5 text-[#9C958D] shrink-0" />
+          </button>
+
+          <button
+            type="button"
+            className="row"
+            onClick={() => {
               setBioInput(currentUser?.bio || '');
               setShowEditBioModal(true);
             }}
@@ -691,23 +744,40 @@ export const SettingsPrivacyScreen: React.FC<SettingsPrivacyScreenProps> = ({
         <div className="card card-pad space-y-5">
           <div>
             <span className="row-title">Show me</span>
-            <div className="mt-2 grid grid-cols-3 gap-2">
-              {([['men', 'Men'], ['women', 'Women'], ['everyone', 'Everyone']] as const).map(([value, label]) => (
+            <div className="mt-2 grid grid-cols-2 gap-2">
+              {DISCOVERY_GENDER_OPTIONS.map((option) => (
                 <button
-                  key={value}
+                  key={option.value}
                   type="button"
-                  onClick={() => setPrefGenderInput(value)}
-                  aria-pressed={prefGenderInput === value}
+                  onClick={() => setPrefGenderInput(option.value)}
+                  aria-pressed={prefGenderInput === option.value}
                   className={`rounded-xl border px-3 py-2.5 text-[0.8125rem] font-semibold transition-colors ${
-                    prefGenderInput === value
+                    prefGenderInput === option.value
                       ? 'border-[#B85A3C] bg-[#F5EAE5] text-[#1A1816]'
                       : 'border-[#E8E4DC] bg-white text-[#6B665F]'
                   }`}
                 >
-                  {label}
+                  {option.label}
                 </button>
               ))}
             </div>
+          </div>
+
+          <div className="border-t border-[#F0ECE6] pt-4">
+            <label htmlFor="settings-pref-sexuality" className="row-title block">Sexuality</label>
+            <select
+              id="settings-pref-sexuality"
+              value={prefSexualityInput}
+              onChange={(e) => setPrefSexualityInput(e.target.value as SexualityPreference)}
+              className="mt-2 w-full rounded-xl border border-[#E8E4DC] bg-white px-3.5 py-2.5 text-[0.8125rem] font-medium text-[#1A1816] focus:outline-none focus:ring-1 focus:ring-[#B85A3C]"
+            >
+              {SEXUALITY_PREFERENCE_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>{option.label}</option>
+              ))}
+            </select>
+            <p className="t-tiny mt-1.5">
+              Anyone keeps discovery open. Same as mine or a specific identity filters and helps rank compatible matches.
+            </p>
           </div>
 
           <div className="border-t border-[#F0ECE6] pt-4">
@@ -754,7 +824,7 @@ export const SettingsPrivacyScreen: React.FC<SettingsPrivacyScreenProps> = ({
           </div>
 
           <p className="t-tiny">
-            Discovery is worldwide. We show everyone matching your gender and age range; if that exact range is empty, we show the closest ages, oldest first.
+            Discovery is worldwide. We show everyone matching your gender, age range and sexuality preferences; if that exact age range is empty, we show the closest ages, oldest first.
           </p>
 
           <div className="space-y-2">
@@ -1144,6 +1214,20 @@ export const SettingsPrivacyScreen: React.FC<SettingsPrivacyScreenProps> = ({
                 </div>
               )}
 
+              {(currentUser?.gender || (currentUser?.sexuality && currentUser.sexuality !== 'prefer_not_to_say')) && (
+                <div className="card card-pad">
+                  <h4 className="t-section mb-2">Identity</h4>
+                  <p className="text-[0.9375rem] font-medium text-ink">
+                    {[
+                      currentUser.gender ? genderLabel(currentUser.gender) : null,
+                      currentUser.sexuality && currentUser.sexuality !== 'prefer_not_to_say'
+                        ? sexualityLabel(currentUser.sexuality)
+                        : null,
+                    ].filter(Boolean).join(' · ')}
+                  </p>
+                </div>
+              )}
+
               {currentUser?.interests && currentUser.interests.length > 0 && (
                 <div className="card card-pad">
                   <h4 className="t-section mb-2.5">Hobbies</h4>
@@ -1184,6 +1268,67 @@ export const SettingsPrivacyScreen: React.FC<SettingsPrivacyScreenProps> = ({
                 Back to profile
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* ============================================================ */}
+      {/* MODAL: EDIT GENDER & SEXUALITY */}
+      {/* ============================================================ */}
+      {showEditIdentityModal && (
+        <div className="sheet-backdrop">
+          <div className="sheet space-y-4">
+            <div className="flex items-center justify-between border-b border-[#E8E4DC] pb-3">
+              <h3 className="modal-title">Gender & sexuality</h3>
+              <button
+                onClick={() => setShowEditIdentityModal(false)}
+                className="text-[#6B665F] hover:text-[#1A1816] text-sm font-semibold cursor-pointer"
+              >
+                Cancel
+              </button>
+            </div>
+
+            <div>
+              <label htmlFor="settings-identity-gender" className="row-title block">Gender</label>
+              <select
+                id="settings-identity-gender"
+                value={identityGenderInput}
+                onChange={(e) => setIdentityGenderInput(e.target.value as Gender)}
+                className="mt-2 w-full rounded-xl border border-[#E8E4DC] bg-white px-3.5 py-2.5 text-[0.8125rem] font-medium text-[#1A1816] focus:outline-none focus:ring-1 focus:ring-[#B85A3C]"
+              >
+                <option value="">Select your gender</option>
+                {GENDER_OPTIONS.map((option) => (
+                  <option key={option.value} value={option.value}>{option.label}</option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label htmlFor="settings-identity-sexuality" className="row-title block">Sexuality</label>
+              <select
+                id="settings-identity-sexuality"
+                value={identitySexualityInput}
+                onChange={(e) => setIdentitySexualityInput(e.target.value as Sexuality)}
+                className="mt-2 w-full rounded-xl border border-[#E8E4DC] bg-white px-3.5 py-2.5 text-[0.8125rem] font-medium text-[#1A1816] focus:outline-none focus:ring-1 focus:ring-[#B85A3C]"
+              >
+                <option value="">Select your sexuality</option>
+                {SEXUALITY_OPTIONS.map((option) => (
+                  <option key={option.value} value={option.value}>{option.label}</option>
+                ))}
+              </select>
+              <p className="t-tiny mt-1.5">
+                Shown on your profile unless you choose Prefer not to say.
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleSaveIdentity}
+              disabled={!identityGenderInput || !identitySexualityInput}
+              className="btn btn-primary btn-block disabled:opacity-40"
+            >
+              Save identity
+            </button>
           </div>
         </div>
       )}

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Heart, ChevronRight, Lock, MessageSquare, ArrowRight, Sparkles } from 'lucide-react';
+import { Heart, ChevronRight, Lock, MessageSquare, ArrowRight } from 'lucide-react';
 import { MatchItem, UserProfile } from '../../types';
 import { VerifiedMark } from '../common/VerifiedMark';
 import { locationLine, serviceShort } from '../../lib/profile-display';
@@ -346,7 +346,7 @@ export const MatchesListScreen: React.FC<MatchesListScreenProps> = ({
       ) : (
         <div className="card flex flex-col items-center px-6 py-12 text-center">
           <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-brand-tint text-brand">
-            {activeTab === 'likes' ? <Sparkles className="h-6 w-6" /> : <Heart className="h-6 w-6" />}
+            <Heart className="h-6 w-6" />
           </div>
           <h2 className="font-['Cormorant_Garamond',serif] text-2xl font-semibold">
             {activeTab === 'likes' ? 'No likes waiting' : 'No mutual connections yet'}

@@ -8,21 +8,21 @@
 //
 //   node scripts/apply-sql.mjs supabase/migrations/20261107010000_foo.sql
 //
-// Connection string resolution: SUPABASE_DB_URL env var, else backend/.env.
+// Connection string resolution: SUPABASE_DB_URL env var, else root .env.
 
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 
-const require = createRequire(path.resolve('backend/package.json'));
+const require = createRequire(path.resolve('package.json'));
 const { Client } = require('pg');
 
 function dbUrl() {
   if (process.env.SUPABASE_DB_URL) return process.env.SUPABASE_DB_URL.trim();
-  const file = path.resolve('backend/.env');
-  if (!fs.existsSync(file)) throw new Error('SUPABASE_DB_URL not set and backend/.env is missing');
+  const file = path.resolve('.env');
+  if (!fs.existsSync(file)) throw new Error('SUPABASE_DB_URL not set and root .env is missing');
   const line = fs.readFileSync(file, 'utf8').split(/\r?\n/).find((l) => /^\s*SUPABASE_DB_URL\s*=/.test(l));
-  if (!line) throw new Error('SUPABASE_DB_URL not found in backend/.env');
+  if (!line) throw new Error('SUPABASE_DB_URL not found in root .env');
   return line.slice(line.indexOf('=') + 1).trim().replace(/^["']|["']$/g, '');
 }
 

@@ -7,7 +7,7 @@ import {
   MapPin,
   Briefcase,
   GraduationCap,
-  Sparkles,
+  UserRound,
   Quote,
   Activity,
   Wine,
@@ -20,6 +20,7 @@ import {
 import { UserProfile } from '../../types';
 import { VerifiedMark } from '../common/VerifiedMark';
 import { affiliationLine, locationLine, nameLine, quoteLine } from '../../lib/profile-display';
+import { genderLabel, sexualityLabel } from '../../constants/identity';
 
 interface ProfileDetailScreenProps {
   profile: UserProfile;
@@ -78,6 +79,10 @@ export const ProfileDetailScreen: React.FC<ProfileDetailScreenProps> = ({
   const prompts = (profile.prompts || []).filter((p) => p.answer?.trim());
   const interests = profile.interests || [];
   const bio = quoteLine(profile);
+  const identityLine = [
+    profile.gender ? genderLabel(profile.gender) : null,
+    profile.sexuality && profile.sexuality !== 'prefer_not_to_say' ? sexualityLabel(profile.sexuality) : null,
+  ].filter(Boolean).join(' · ');
 
   const lifestyle = [
     profile.lifestyle?.exercise && { icon: Activity, label: 'Exercise', value: profile.lifestyle.exercise },
@@ -204,6 +209,13 @@ export const ProfileDetailScreen: React.FC<ProfileDetailScreenProps> = ({
               </div>
             </div>
 
+            {identityLine && (
+              <div className="flex items-center gap-3">
+                <UserRound className="h-4 w-4 shrink-0 text-brand" />
+                <p className="text-[0.875rem] text-ink">{identityLine}</p>
+              </div>
+            )}
+
             {profile.almaMater && (
               <div className="flex items-center gap-3">
                 <GraduationCap className="h-4 w-4 shrink-0 text-brand" />
@@ -213,7 +225,7 @@ export const ProfileDetailScreen: React.FC<ProfileDetailScreenProps> = ({
 
             {profile.datingGoal && (
               <div className="flex items-center gap-3">
-                <Sparkles className="h-4 w-4 shrink-0 text-brand" />
+                <Heart className="h-4 w-4 shrink-0 text-brand" />
                 <p className="text-[0.875rem] font-medium capitalize text-brand">
                   {profile.datingGoal.replace(/_/g, ' ')}
                 </p>
