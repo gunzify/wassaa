@@ -31,9 +31,9 @@ const allowedOrigins = [...new Set([
 // Africa, global) are resolved per country by `wassaa_credit_packs_for`. This
 // list is only the offline fallback, priced at the Nigerian band.
 const FALLBACK_PACKS = [
-  { id: 'credit_150', name: 'Starter', tagline: 'Start strong', priceNgn: 2000, credits: 150, period: 'one-time', isPopular: false, displayCurrency: 'NGN', displayPrice: 2000, band: 'ng', features: ['150 credits', 'About 30 text messages', 'Credits never expire'] },
-  { id: 'credit_450', name: 'Standard', tagline: 'Most members pick this', priceNgn: 5000, credits: 450, period: 'one-time', isPopular: true, displayCurrency: 'NGN', displayPrice: 5000, band: 'ng', features: ['450 credits', 'About 90 text messages', 'Credits never expire'] },
-  { id: 'credit_1200', name: 'Best Value', tagline: 'Never run dry', priceNgn: 12000, credits: 1200, period: 'one-time', isPopular: false, displayCurrency: 'NGN', displayPrice: 12000, band: 'ng', features: ['1,200 credits', 'About 240 text messages', 'Credits never expire'] }
+  { id: 'credit_150', name: 'Starter', tagline: 'Start strong', priceNgn: 2000, credits: 150, period: 'one-time', isPopular: false, displayCurrency: 'NGN', displayPrice: 2000, band: 'ng', features: ['150 credits', 'Credits never expire'] },
+  { id: 'credit_450', name: 'Standard', tagline: 'Most members pick this', priceNgn: 5000, credits: 450, period: 'one-time', isPopular: true, displayCurrency: 'NGN', displayPrice: 5000, band: 'ng', features: ['450 credits', 'Credits never expire'] },
+  { id: 'credit_1200', name: 'Best Value', tagline: 'Never run dry', priceNgn: 12000, credits: 1200, period: 'one-time', isPopular: false, displayCurrency: 'NGN', displayPrice: 12000, band: 'ng', features: ['1,200 credits', 'Credits never expire'] }
 ];
 const FREE_PLAN = { id: 'free', name: 'Free', tagline: 'Meet the community', priceNgn: 0, period: 'free', displayCurrency: 'NGN', displayPrice: 0, features: ['Browse profiles', '20 free swipes per day, then 1 credit per swipe', '25 free credits on signup', 'Message directly from any profile'] };
 // Pricing v2 (KB §18E): texts are 5 credits, photos 10, in a mutually liked

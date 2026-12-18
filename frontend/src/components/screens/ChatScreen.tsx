@@ -56,7 +56,6 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
   messages,
   isBlocked = false,
   credits,
-  freeChat = false,
   onOpenStore,
   onBack,
   onSendMessage,
@@ -65,7 +64,7 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
   onReportUser,
   onUnblockUser,
   onViewProfile,
-  pricing = { text: 5, photo: 10, coldMultiplier: 2 }
+  pricing = { text: 5, photo: 10 }
 }) => {
   const [inputText, setInputText] = useState('');
   const [sending, setSending] = useState(false);
@@ -426,11 +425,7 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
           </div>
         ) : (
           <div className="border-t border-line bg-surface pb-[max(0.5rem,env(safe-area-inset-bottom))]">
-            {freeChat ? (
-              <p className="flex items-center gap-1.5 px-4 pt-2.5 text-[0.75rem] text-ink-muted">
-                <ShieldCheck className="h-3.5 w-3.5 text-brand" /> Free chat — verified members in your region message without credits
-              </p>
-            ) : credits === 0 ? (
+            {credits === 0 ? (
               <button
                 type="button"
                 onClick={() => onOpenStore?.()}

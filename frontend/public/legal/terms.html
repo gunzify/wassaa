@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Terms of Service — WASSAA</title>
+<meta name="description" content="Terms of Service for WASSAA." />
+<meta name="robots" content="index, follow" />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='78' font-size='78' font-family='serif' fill='%23b85a3c'>W</text></svg>" />
+<style>
+:root {
+  --canvas: #f7f5f0;
+  --surface: #ffffff;
+  --ink: #1a1816;
+  --muted: #6b665f;
+  --faint: #9c958d;
+  --line: #e8e4dc;
+  --brand: #b85a3c;
+  --brand-wash: #f5eae5;
+  --radius: 16px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --canvas: #14110f;
+    --surface: #1c1917;
+    --ink: #f3efe9;
+    --muted: #a8a099;
+    --faint: #837c75;
+    --line: #2e2a27;
+    --brand: #d9795a;
+    --brand-wash: #2a201c;
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--canvas);
+  color: var(--ink);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 16px;
+  line-height: 1.65;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--brand); text-decoration-thickness: 1px; text-underline-offset: 2px; }
+a:hover { text-decoration-thickness: 2px; }
+header.site {
+  position: sticky; top: 0; z-index: 10;
+  background: color-mix(in srgb, var(--canvas) 92%, transparent);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--line);
+}
+.site-inner {
+  max-width: 1080px; margin: 0 auto; padding: 14px 20px;
+  display: flex; align-items: center; gap: 18px; flex-wrap: wrap;
+}
+.wordmark {
+  font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase;
+  font-size: 0.9rem; color: var(--ink); text-decoration: none;
+}
+.wordmark span { color: var(--brand); }
+nav.site { display: flex; gap: 18px; margin-left: auto; flex-wrap: wrap; }
+nav.site a { font-size: 0.86rem; color: var(--muted); text-decoration: none; padding: 4px 0; }
+nav.site a:hover { color: var(--ink); }
+nav.site a[aria-current="page"] { color: var(--ink); font-weight: 600; box-shadow: inset 0 -2px 0 var(--brand); }
+main { max-width: 1080px; margin: 0 auto; padding: 32px 20px 80px; }
+.doc { max-width: 760px; }
+.eyebrow {
+  font-size: 0.72rem; letter-spacing: 0.16em; text-transform: uppercase;
+  color: var(--faint); margin: 0 0 10px;
+}
+h1 {
+  font-size: clamp(1.7rem, 4vw, 2.35rem); line-height: 1.15; letter-spacing: -0.02em;
+  margin: 0 0 14px; font-weight: 650;
+}
+h2 {
+  font-size: 1.22rem; line-height: 1.3; margin: 2.4em 0 0.7em;
+  padding-top: 1.1em; border-top: 1px solid var(--line); font-weight: 650;
+}
+h3 { font-size: 1.02rem; margin: 1.8em 0 0.4em; font-weight: 650; }
+h4 { font-size: 0.95rem; margin: 1.4em 0 0.3em; }
+p { margin: 0 0 1em; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 2em 0; }
+ul, ol { margin: 0 0 1em; padding-left: 1.35em; }
+li { margin: 0.3em 0; }
+li > strong:first-child { color: var(--ink); }
+code {
+  font-family: ui-monospace, SFMono-Regular, "Space Mono", Menlo, monospace;
+  font-size: 0.86em; background: var(--brand-wash); color: var(--ink);
+  padding: 0.12em 0.4em; border-radius: 5px;
+}
+blockquote {
+  margin: 1.6em 0; padding: 18px 20px;
+  background: var(--surface); border: 1px solid var(--line);
+  border-left: 3px solid var(--brand); border-radius: 12px;
+}
+blockquote p { margin: 0 0 0.7em; font-size: 0.95rem; }
+blockquote p:last-child { margin-bottom: 0; }
+.blockquote-label {
+  display: block; font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase;
+  color: var(--brand); font-weight: 700; margin-bottom: 8px;
+}
+.table-wrap { overflow-x: auto; margin: 1.4em 0; border: 1px solid var(--line); border-radius: 12px; }
+table { border-collapse: collapse; width: 100%; font-size: 0.88rem; background: var(--surface); }
+th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { background: var(--brand-wash); font-weight: 600; white-space: nowrap; }
+tbody tr:last-child td { border-bottom: 0; }
+.meta { color: var(--muted); font-size: 0.85rem; margin: 0 0 26px; }
+.meta strong { color: var(--ink); font-weight: 600; }
+.draft {
+  max-width: 1080px; margin: 14px auto 0; padding: 12px 16px;
+  border: 1px solid var(--brand); border-radius: 12px; background: var(--brand-wash);
+  font-size: 0.85rem; color: var(--ink);
+}
+.draft strong { color: var(--brand); }
+.draft code { background: transparent; padding: 0; }
+.cards { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); margin-top: 28px; }
+.card-link {
+  display: block; padding: 22px; border-radius: var(--radius);
+  background: var(--surface); border: 1px solid var(--line); text-decoration: none; color: inherit;
+}
+.card-link:hover { border-color: var(--brand); }
+.card-link h2 { border: 0; padding: 0; margin: 0 0 6px; font-size: 1.02rem; }
+.card-link p { margin: 0; color: var(--muted); font-size: 0.88rem; }
+footer.site {
+  border-top: 1px solid var(--line); margin-top: 40px;
+  color: var(--faint); font-size: 0.8rem;
+}
+footer.site .site-inner { display: block; padding: 24px 20px; }
+footer.site a { color: var(--muted); }
+@media print {
+  header.site, footer.site, .draft { display: none; }
+  body { background: #fff; }
+  a { color: inherit; text-decoration: none; }
+  h2 { break-after: avoid; }
+}
+</style>
+</head>
+<body>
+<header class="site">
+  <div class="site-inner">
+    <a class="wordmark" href="./index.html">WASSAA<span>.</span>legal</a>
+    <nav class="site"><a href="./terms.html" aria-current="page">Terms of Service</a><a href="./privacy.html">Privacy Policy</a><a href="./automated-profiles.html">Automated profiles</a></nav>
+  </div>
+</header>
+<div class="draft"><strong>Draft.</strong> Not ready to accept members' consent. Complete <code>[COMPANY LEGAL NAME]</code>, <code>[RC NUMBER]</code>, <code>[REGISTERED ADDRESS]</code> in <code>legal/site.config.json</code> and rebuild.</div>
+<main><article class="doc">
+  <p class="eyebrow">Terms of Service</p>
+  <p><strong>Effective date:</strong> 8 November 2026 <strong>Last updated:</strong> 8 November 2026</p>
+<p>These Terms of Service ("<strong>Terms</strong>") are a legally binding agreement between you ("<strong>you</strong>", "<strong>Member</strong>") and <strong>[COMPANY LEGAL NAME]</strong>, a company incorporated under the laws of the Federal Republic of Nigeria with registration number <strong>[RC NUMBER]</strong>, whose registered office is at <strong>[REGISTERED ADDRESS]</strong> ("<strong>WASSAA</strong>", "<strong>we</strong>", "<strong>us</strong>", "<strong>our</strong>"), governing your access to and use of the WASSAA application, website, progressive web application and all related services, features, content and software (collectively, the "<strong>Service</strong>").</p>
+<p><strong>BY CREATING AN ACCOUNT, TICKING THE ACCEPTANCE BOX, OR OTHERWISE ACCESSING OR USING THE SERVICE, YOU REPRESENT THAT YOU HAVE READ, UNDERSTOOD AND AGREED TO BE BOUND BY THESE TERMS. IF YOU DO NOT AGREE, YOU MUST NOT ACCESS OR USE THE SERVICE.</strong></p>
+<hr />
+<h2 id="1-definitions-and-interpretation">1. DEFINITIONS AND INTERPRETATION</h2>
+<p>1.1 In these Terms, unless the context otherwise requires:</p>
+<ul><li>"<strong>Account</strong>" means the member account you create and maintain to access the Service;</li><li>"<strong>Automated Profile</strong>" means a profile operated by WASSAA or on its behalf that is not a natural person, including any persona, character or synthetic identity, together with any messages generated by scripted logic, templates, or artificial-intelligence systems;</li><li>"<strong>Content</strong>" means any text, photograph, image, video, audio, message, prompt, answer, profile field, or other material;</li><li>"<strong>Credits</strong>" means the non-fungible, non-transferable, revocable units recorded in your Account that are consumed to access certain paid features of the Service;</li><li>"<strong>Member Content</strong>" means Content that you submit, upload, transmit or display through the Service;</li><li>"<strong>Paid Feature</strong>" means any feature of the Service requiring payment of Credits or monetary consideration, including (without limitation) messaging, discovery beyond any complimentary allowance, visibility enhancements, and subscription tiers;</li><li>"<strong>Third-Party Service</strong>" means any independent provider engaged in the operation of the Service, including identity, communications, payment, hosting, storage and infrastructure providers;</li><li>"<strong>Verification Badge</strong>" means the visual indicator that a review of submitted identification material has been completed, as further described in Clause 8.</li></ul>
+<p>1.2 In these Terms: (a) the singular includes the plural and vice versa; (b) "including" and "includes" are construed as "including without limitation"; (c) headings are for convenience only and do not affect construction; (d) references to a statute, regulation or code include any amendment, re-enactment or consolidation thereof; (e) references to "writing" include electronic communication; and (f) no rule of construction shall apply to the disadvantage of the drafting party.</p>
+<p>1.3 These Terms incorporate by reference our Privacy Policy and our Synthetic Profiles and Automated Messaging Disclosure, each as amended from time to time, which together constitute a single agreement.</p>
+<hr />
+<h2 id="2-eligibility">2. ELIGIBILITY</h2>
+<p>2.1 You must be at least eighteen (18) years of age and legally competent to enter into a binding contract. By using the Service you represent and warrant that you satisfy this requirement.</p>
+<p>2.2 You represent and warrant that you are not: (a) barred from using the Service under the laws of any applicable jurisdiction; (b) the subject of any sanctions regime; or (c) previously removed from the Service by us for breach of these Terms, save with our prior written consent.</p>
+<p>2.3 We may require reasonable evidence of eligibility at any time and may suspend or terminate an Account where eligibility cannot be established to our reasonable satisfaction. Any determination made under this Clause 2.3 is made in good faith and is final, subject to Clause 14.</p>
+<hr />
+<h2 id="3-account-registration-and-security">3. ACCOUNT REGISTRATION AND SECURITY</h2>
+<p>3.1 You shall provide accurate, current and complete registration information and shall maintain and promptly update it.</p>
+<p>3.2 You are solely responsible for maintaining the confidentiality of your authentication credentials, one-time passcodes and devices, and for all activity occurring under your Account. You shall notify us without undue delay at <strong>support@wassaadating.com</strong> upon becoming aware of any unauthorised access or suspected compromise.</p>
+<p>3.3 We are not liable for any loss arising from your failure to comply with Clause 3.2, save to the extent such loss is attributable to our gross negligence or wilful misconduct.</p>
+<p>3.4 One Account per natural person. You shall not create an Account on behalf of another person, operate an Account for commercial purposes, or permit any third party to use your Account.</p>
+<hr />
+<h2 id="4-nature-of-the-service-and-automated-profiles">4. NATURE OF THE SERVICE AND AUTOMATED PROFILES</h2>
+<blockquote><p><strong>IMPORTANT NOTICE — PLEASE READ THIS CLAUSE CAREFULLY.</strong></p><p><strong>4.1</strong> The Service is a software platform that facilitates discovery, communication and community participation. <strong>It is not a matchmaking agency, introduction service, escort service, employment service, or identity-verification authority.</strong> We do not guarantee that you will meet any person, form any relationship, or achieve any particular outcome.</p><p><strong>4.2</strong> The Service contains <strong>Automated Profiles</strong>. An Automated Profile is <strong>not a natural person</strong>. It may be identified, at or near the point of interaction, by a designated marker in the interface and/or by the disclosure referenced in Clause 4.4.</p><p><strong>4.3</strong> Messages received from an Automated Profile may be <strong>generated by scripted logic, templates, or automated language systems, whether or not any artificial-intelligence provider is engaged</strong>, and may be transmitted on a delayed schedule intended to approximate the rhythm of human conversation. <strong>No human being is necessarily reading, writing, or responding to your messages in an Automated Profile conversation</strong>, notwithstanding the timing, tone, or content of any reply.</p><p><strong>4.4</strong> A full description of Automated Profiles, the indicators used to identify them, the categories of data processed in connection with them, and the manner in which paid interaction is charged is set out in the <strong>Synthetic Profiles and Automated Messaging Disclosure</strong>, which forms part of these Terms.</p><p><strong>4.5</strong> <strong>Paid Features may be consumed when you interact with an Automated Profile.</strong> Where a message, action, or feature consumes Credits, that consumption is charged in accordance with Clause 5 regardless of whether the counterparty is a natural person or an Automated Profile.</p><p><strong>4.6</strong> You acknowledge that the identification of any counterparty as an Automated Profile is material to your decision to use Paid Features, and that you have had a full and fair opportunity to review Clause 4 and the Disclosure before making any purchase.</p></blockquote>
+<p>4.7 Content presented through the Service, including Content in Automated Profiles, may be synthetic, dramatised, templated, or generated, and may not correspond to any real event, person, location, or circumstance. Photographs associated with Automated Profiles may be synthetically generated or licensed and may not depict any identifiable individual.</p>
+<hr />
+<h2 id="5-credits-payments-pricing-and-refunds">5. CREDITS, PAYMENTS, PRICING AND REFUNDS</h2>
+<p>5.1 Credits are a limited, revocable licence to access Paid Features. Credits are not legal tender, are not a deposit, do not constitute stored monetary value, and confer no proprietary interest. Credits are non-transferable, non-assignable and, save as expressly stated in these Terms, non-refundable.</p>
+<p>5.2 Credits may be acquired in exchange for monetary consideration, or issued by us gratuitously (including as a promotional or welcome allocation). Gratuitously issued Credits are revocable at any time and may be withdrawn, expired or recalculated where we reasonably suspect abuse, fraud, or breach of these Terms.</p>
+<p>5.3 Prices for Credits, subscription tiers and other Paid Features are displayed in the Service in Nigerian Naira (₦) and are inclusive of applicable taxes unless stated otherwise. We may modify prices at any time; no modification shall affect a transaction already completed.</p>
+<p>5.4 Payments are processed by our payment processor, <strong>Paystack</strong>, or such other processor as we may engage. We do not receive, store or process your full card details. Your use of a payment instrument is subject to the terms of the relevant processor and your card issuer.</p>
+<p>5.5 A payment is not complete, and Credits or entitlements shall not be provisioned, until our processor confirms settlement. Where a payment is reversed, charged back, or determined to be fraudulent, we may reverse the corresponding Credits or entitlements, suspend the Account, and recover any resulting deficit.</p>
+<p>5.6 <strong>Refunds.</strong> Except where a refund is required by applicable law, all purchases are final and non-refundable, including where Credits are unspent, where an Account is terminated for breach, or where a Member elects to discontinue use. Nothing in these Terms excludes, restricts or modifies any right or remedy you may have under the Federal Competition and Consumer Protection Act 2018 or any other non-excludable provision of applicable law.</p>
+<p>5.7 Where the Service fails materially to provide a Paid Feature that you have purchased, and such failure is not attributable to your act or omission, you may notify us at <strong>support@wassaadating.com</strong> within fourteen (14) days, and we may, at our election, re-provision the affected Credits, extend the affected entitlement, or refund the corresponding amount.</p>
+<p>5.8 You are responsible for any taxes, duties or levies arising from your use of the Service, save for taxes on our income.</p>
+<hr />
+<h2 id="6-licence-and-acceptable-use">6. LICENCE AND ACCEPTABLE USE</h2>
+<p>6.1 Subject to your compliance with these Terms, we grant you a limited, revocable, non-exclusive, non-transferable, non-sublicensable licence to access and use the Service solely for your personal, non-commercial purposes.</p>
+<p>6.2 You shall not, and shall not permit any third party to:</p>
+<p>(a) reproduce, distribute, publicly perform or display, modify, adapt, translate, or create derivative works of the Service or any part thereof; (b) reverse engineer, decompile, disassemble, or otherwise attempt to derive the source code, model, prompts, scripts, persona definitions, or underlying logic of the Service, save to the extent such restriction is prohibited by law; (c) scrape, crawl, harvest, or systematically extract data, profiles, or Content, or use any robot, spider, scraper, or automated means to access the Service; (d) circumvent, disable, or interfere with security, rate-limiting, entitlement, credit-balance, or access-control mechanisms; (e) use the Service to transmit any code, file or material containing malware, or to conduct any denial-of-service, load, or penetration test without our prior written consent; (f) impersonate any person, entity, or Automated Profile, or misrepresent an affiliation; (g) solicit, advertise, promote, or conduct any commercial activity, including the sale of goods or services, fundraising, or the promotion of other platforms; (h) post Content that is unlawful, defamatory, fraudulent, harassing, threatening, hateful, sexually explicit, or that depicts or exploits a minor in any manner; (i) post Content that you do not have the right to post, or that infringes any intellectual-property, privacy, or personality right; (j) use the Service for, or in furtherance of, human trafficking, prostitution, extortion, romance fraud, money laundering, or any other criminal purpose; (k) collect, store, or disclose personal data of any other Member without a lawful basis and their informed consent; or (l) assist, encourage, or enable any other person to do any of the foregoing.</p>
+<p>6.3 We may investigate any suspected breach and may suspend or terminate access, remove Content, and report conduct to competent authorities where we reasonably consider it necessary or where required by law.</p>
+<hr />
+<h2 id="7-member-content">7. MEMBER CONTENT</h2>
+<p>7.1 You retain all right, title and interest in your Member Content. You grant us a worldwide, non-exclusive, royalty-free, sublicensable licence to host, store, reproduce, transmit, adapt (solely for technical purposes such as compression, resizing and format conversion), and display your Member Content solely to the extent necessary to operate, secure, moderate and improve the Service.</p>
+<p>7.2 You represent and warrant that you own or control all rights in your Member Content and that its use as contemplated by these Terms does not infringe the rights of any third party.</p>
+<p>7.3 We are not obliged to monitor Member Content, but we may do so, and may remove or restrict any Content that we reasonably consider to breach these Terms, applicable law, or the safety of any person. Moderation decisions may be made by automated means with human review available on request.</p>
+<p>7.4 You are solely responsible for your Member Content and for the consequences of publishing it.</p>
+<hr />
+<h2 id="8-identity-review-and-verification-badge">8. IDENTITY REVIEW AND VERIFICATION BADGE</h2>
+<p>8.1 Identity review is a manual, best-effort comparison of submitted identification material, a live-captured selfie, and profile information, undertaken for trust and safety purposes.</p>
+<p>8.2 A Verification Badge signifies only that such a review has been completed. <strong>It does not verify, and must not be relied upon as evidence of, employment, military or public-service status, rank, duty station, professional qualification, good character, or the accuracy of any profile field.</strong> No automated liveness detection, government-database check, or background check is performed.</p>
+<p>8.3 We may revoke a Verification Badge at any time where we reasonably consider the underlying material to be inaccurate, expired, or fraudulently obtained.</p>
+<p>8.4 Where a fee is charged in connection with identity review, that fee is consideration for the review labour and is not consideration for, and does not guarantee, a particular outcome.</p>
+<hr />
+<h2 id="9-safety-offline-interaction">9. SAFETY; OFFLINE INTERACTION</h2>
+<p>9.1 We do not conduct criminal-background checks of Members. We make no representation as to the identity, intentions, conduct or suitability of any Member or Automated Profile.</p>
+<p>9.2 Any interaction with another person, whether online or in person, is at your sole risk. You are solely responsible for your own safety, including verifying identity independently, meeting in public places, informing a trusted third party of your whereabouts, and complying with all applicable law.</p>
+<p>9.3 To the maximum extent permitted by law, you release us, our officers, employees, agents and contractors from claims, demands and damages of every kind arising out of or in any way connected with any dispute between you and any other Member or third party.</p>
+<hr />
+<h2 id="10-third-party-services-and-external-links">10. THIRD-PARTY SERVICES AND EXTERNAL LINKS</h2>
+<p>10.1 The Service interoperates with Third-Party Services, including hosting, authentication, communications, payments, media storage and artificial-intelligence providers. We do not control and are not responsible for the acts, omissions, availability, security or terms of any Third-Party Service.</p>
+<p>10.2 The Service may contain links to external websites. We do not endorse and are not responsible for their content.</p>
+<hr />
+<h2 id="11-intellectual-property">11. INTELLECTUAL PROPERTY</h2>
+<p>11.1 The Service, and all intellectual property rights therein (including all software, design, text, graphics, the "WASSAA" name and marks, database rights, persona definitions and scripted content), are owned by or licensed to us and are protected by applicable law.</p>
+<p>11.2 No rights are granted to you except as expressly stated in these Terms. All rights not expressly granted are reserved.</p>
+<p>11.3 If you consider that Content on the Service infringes your intellectual-property rights, you may notify us at <strong>support@wassaadating.com</strong> with sufficient particulars to enable us to investigate, and we may remove or disable access to the Content concerned.</p>
+<hr />
+<h2 id="12-modification-suspension-and-termination">12. MODIFICATION, SUSPENSION AND TERMINATION</h2>
+<p>12.1 We may modify, suspend, discontinue or restrict any feature of the Service at any time. Where a modification materially and adversely affects a Paid Feature for which you have paid, we shall use reasonable endeavours to provide an equivalent feature or a pro-rata credit, save where the modification is required by law or by a Third-Party Service.</p>
+<p>12.2 We may suspend or terminate your Account immediately, without notice, where we reasonably consider that you have breached these Terms, created a risk to any person, or acted unlawfully.</p>
+<p>12.3 You may stop using the Service at any time and may delete your Account through the Account settings. Deletion is subject to the retention provisions of the Privacy Policy and to Clause 5.6.</p>
+<p>12.4 Upon termination: (a) your licence under Clause 6.1 terminates immediately; (b) unspent Credits are forfeited, save where forfeiture is prohibited by applicable law; and (c) Clauses 4, 5.6, 7, 9.3, 11, 13, 14 and 15 survive.</p>
+<hr />
+<h2 id="13-disclaimers">13. DISCLAIMERS</h2>
+<p>13.1 <strong>The Service is provided on an "as is" and "as available" basis.</strong> To the maximum extent permitted by applicable law, we disclaim all warranties, whether express, implied or statutory, including any implied warranty of merchantability, fitness for a particular purpose, title, accuracy, and non-infringement.</p>
+<p>13.2 Without limiting Clause 13.1, we do not warrant that: (a) the Service will be uninterrupted, timely, secure or error-free; (b) any Content is accurate, complete, current or non-misleading; (c) any defect will be corrected; or (d) any particular number of matches, messages, replies or interactions will be available to you.</p>
+<p>13.3 No advice or information obtained through the Service creates any warranty not expressly stated in these Terms.</p>
+<p>13.4 Nothing in these Terms excludes or limits liability for: (a) death or personal injury caused by negligence; (b) fraud or fraudulent misrepresentation; (c) any liability that cannot lawfully be excluded or limited; or (d) any other matter for which it would be unlawful for us to exclude or attempt to exclude liability.</p>
+<hr />
+<h2 id="14-limitation-of-liability">14. LIMITATION OF LIABILITY</h2>
+<p>14.1 Subject to Clause 13.4, and to the maximum extent permitted by applicable law:</p>
+<p>(a) we shall not be liable for any indirect, incidental, special, consequential, punitive or exemplary loss, or for any loss of profit, revenue, opportunity, goodwill, data, anticipated savings, or emotional distress, whether arising in contract, tort (including negligence), restitution, statute or otherwise, and whether or not we were advised of the possibility of such loss;</p>
+<p>(b) we shall not be liable for any loss arising from: your failure to safeguard credentials; your reliance on any Content, profile or representation made by any Member or Automated Profile; any act or omission of a Third-Party Service; any interruption, suspension or discontinuance of the Service; or any interaction occurring outside the Service;</p>
+<p>(c) our aggregate liability arising out of or in connection with these Terms or the Service, in any twelve (12) month period, shall not exceed the greater of (i) the total amounts actually paid by you to us in the twelve (12) months immediately preceding the event giving rise to the claim, and (ii) <strong>₦30,000</strong>.</p>
+<p>14.2 Each provision of this Clause 14 operates separately. If any part is held to be unenforceable, the remaining parts shall continue to apply.</p>
+<p>14.3 You acknowledge that the limitations in this Clause 14 are reasonable, are reflected in the pricing of the Service, and form an essential basis of the bargain between the parties.</p>
+<hr />
+<h2 id="15-indemnity">15. INDEMNITY</h2>
+<p>15.1 You shall indemnify, defend and hold harmless WASSAA, its officers, directors, employees, agents, licensors and suppliers from and against all claims, liabilities, damages, losses, judgments, fines, costs and expenses (including reasonable legal fees) arising out of or in connection with: (a) your Member Content; (b) your breach of these Terms or of applicable law; (c) your interaction with any Member or third party; or (d) your infringement of any third-party right.</p>
+<hr />
+<h2 id="16-dispute-resolution-and-governing-law">16. DISPUTE RESOLUTION AND GOVERNING LAW</h2>
+<p>16.1 These Terms and any dispute or claim arising out of or in connection with them (including non-contractual disputes) are governed by the laws of the Federal Republic of Nigeria.</p>
+<p>16.2 The parties shall first attempt to resolve any dispute through good-faith negotiation, following written notice to <strong>support@wassaadating.com</strong>, for a period of not less than thirty (30) days.</p>
+<p>16.3 Failing resolution under Clause 16.2, the dispute shall be referred to and finally resolved by arbitration under the Arbitration and Mediation Act 2023, seated in Lagos, Nigeria, before a single arbitrator, in the English language. The award shall be final and binding.</p>
+<p>16.4 Notwithstanding Clauses 16.2 and 16.3, either party may seek interim or injunctive relief from a court of competent jurisdiction, and nothing in this Clause 16 prevents you from bringing a claim in any court that has mandatory jurisdiction over your consumer dispute under applicable law.</p>
+<p>16.5 <strong>Class-action waiver.</strong> To the maximum extent permitted by applicable law, disputes shall be brought only in an individual capacity and not as a plaintiff or class member in any purported class, collective, or representative proceeding.</p>
+<hr />
+<h2 id="17-general">17. GENERAL</h2>
+<p>17.1 <strong>Entire agreement.</strong> These Terms, together with the Privacy Policy and the Synthetic Profiles and Automated Messaging Disclosure, constitute the entire agreement between the parties and supersede all prior understandings, representations and arrangements, save that nothing in this Clause limits liability for fraudulent misrepresentation.</p>
+<p>17.2 <strong>Variation.</strong> We may amend these Terms from time to time. Material changes shall be notified through the Service or by electronic mail not less than fourteen (14) days before they take effect. Continued use after the effective date constitutes acceptance. If you do not accept a variation, you must stop using the Service.</p>
+<p>17.3 <strong>Severability.</strong> If any provision is held invalid or unenforceable, it shall be modified to the minimum extent necessary to make it enforceable, and the remaining provisions shall continue in full force.</p>
+<p>17.4 <strong>No waiver.</strong> No failure or delay in exercising any right operates as a waiver of that right.</p>
+<p>17.5 <strong>Assignment.</strong> You may not assign or transfer your rights under these Terms without our prior written consent. We may assign or transfer our rights and obligations to any successor or affiliate.</p>
+<p>17.6 <strong>Third-party rights.</strong> Save for our affiliates, officers, employees and agents, no person who is not a party to these Terms has any right to enforce any provision of them.</p>
+<p>17.7 <strong>Force majeure.</strong> We shall not be liable for any failure or delay caused by events beyond our reasonable control, including network or infrastructure failure, acts of government, civil unrest, or failure of a Third-Party Service.</p>
+<p>17.8 <strong>Notices.</strong> Notices to you may be given through the Service or to the electronic-mail address or telephone number associated with your Account. Notices to us must be given to <strong>support@wassaadating.com</strong>.</p>
+<p>17.9 <strong>Language.</strong> These Terms are drafted in English. Any translation is provided for convenience only; the English version prevails.</p>
+<hr />
+<h2 id="18-contact">18. CONTACT</h2>
+<p><strong>[COMPANY LEGAL NAME]</strong> [REGISTERED ADDRESS] Email: <strong>support@wassaadating.com</strong> Website: <strong>https://www.wassaadating.com</strong></p>
+<hr />
+<p><em>These Terms are a template prepared for internal use. They are not legal advice and must be reviewed and finalised by qualified counsel admitted in each jurisdiction in which the Service is offered before publication.</em></p>
+</article></main>
+<footer class="site">
+  <div class="site-inner">
+    <p>WASSAA · https://www.wassaadating.com</p>
+    <p>Questions about these documents? <a href="mailto:support@wassaadating.com">support@wassaadating.com</a></p>
+  </div>
+</footer>
+</body>
+</html>

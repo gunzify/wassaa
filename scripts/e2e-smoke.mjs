@@ -3,9 +3,9 @@
  * Two-account live smoke test for the WASSAA active stack.
  *
  * Exercises the hosted Edge API + Postgres migration + private Realtime path
- * end to end: onboarding gate, profile completion drafts, location/radius
- * preferences, ranked discovery, mutual match, two-way messaging (each send
- * debits 1 credit, KB §18E), persona-marker concealment, the exhausted-balance
+ * end to end: onboarding gate, profile completion drafts, worldwide age-first
+ * preferences, discovery, mutual match, two-way messaging (each send
+ * debits the published text price), persona-marker concealment, the exhausted-balance
  * 402 paywall, realtime broadcast, and block enforcement (message API +
  * channel authorization).
  *
@@ -342,8 +342,6 @@ async function main() {
   check('incomplete profile cannot open discovery', gatedDiscovery.status === 409 && gatedDiscovery.data?.code === 'ONBOARDING_REQUIRED', `status ${gatedDiscovery.status}`);
   const gatedMatches = await api('/matches', { token: tokenA });
   check('incomplete profile cannot open matches', gatedMatches.status === 409 && gatedMatches.data?.code === 'ONBOARDING_REQUIRED', `status ${gatedMatches.status}`);
-  const gatedRadius = await api('/me/preferences', { token: tokenA, method: 'PATCH', body: { gender: 'women', minAge: 18, maxAge: 45, maxDistanceKm: 50 } });
-  check('radius without device location is refused', gatedRadius.status === 409 && gatedRadius.data?.code === 'LOCATION_REQUIRED', `status ${gatedRadius.status}`);
 
   step('3. Draft-saving onboarding reaches the gate field by field');
   const baseA = await api('/me/profile', { token: tokenA, method: 'PATCH', body: ACCOUNTS.a.profile });
@@ -355,48 +353,34 @@ async function main() {
   const gatedOnPrefs = await api('/discovery', { token: tokenA });
   check('still gated until match preferences exist', gatedOnPrefs.status === 409, `status ${gatedOnPrefs.status}`);
 
-  step('4. Location and preferences complete member A');
-  const locA = await api('/me/location', { token: tokenA, method: 'PATCH', body: ACCOUNTS.a.location });
-  check('device coordinates accepted', locA.status === 200 && locA.data?.hasPreciseLocation === true, `status ${locA.status}`);
+  step('4. Preferences complete member A');
   const prefsA = await api('/me/preferences', { token: tokenA, method: 'PATCH', body: ACCOUNTS.a.prefs });
-  check('radius saved once location exists', prefsA.status === 200, `status ${prefsA.status}`);
+  check('preferences save', prefsA.status === 200, `status ${prefsA.status}`);
   const openA = await api('/discovery', { token: tokenA });
   check('complete profile passes the gate', openA.status === 200, `status ${openA.status}`);
-  const sessionA2 = await api('/auth/session', { token: tokenA });
-  check('own profile reports precise-location flag', sessionA2.data?.user?.hasPreciseLocation === true);
 
-  step('5. Member B completes without device location (permission-denied path)');
+  step('5. Member B completes onboarding');
   const baseB = await api('/me/profile', { token: tokenB, method: 'PATCH', body: ACCOUNTS.b.profile });
   check('B profile basics save', baseB.status === 200, `status ${baseB.status}`);
   const interestsB = await api('/me/profile', { token: tokenB, method: 'PATCH', body: { interests: ['Art', 'Music', 'Cooking'] } });
   check('B interests save', interestsB.status === 200, `status ${interestsB.status}`);
   const prefsB = await api('/me/preferences', { token: tokenB, method: 'PATCH', body: { gender: 'men', minAge: 18, maxAge: 45 } });
-  check('B preferences save without location (no radius)', prefsB.status === 200, `status ${prefsB.status}`);
+  check('B preferences save', prefsB.status === 200, `status ${prefsB.status}`);
   const openB = await api('/discovery', { token: tokenB });
-  check('B discovers without device location', openB.status === 200, `status ${openB.status}`);
-  const sessionB2 = await api('/auth/session', { token: tokenB });
-  check('B correctly reports no precise location', sessionB2.data?.user?.hasPreciseLocation === false);
-  // Now B opts in, so distance can be measured from A's side as well.
-  const locB = await api('/me/location', { token: tokenB, method: 'PATCH', body: ACCOUNTS.b.location });
-  const prefsB2 = await api('/me/preferences', { token: tokenB, method: 'PATCH', body: ACCOUNTS.b.prefs });
-  check('B opts into location and radius', locB.status === 200 && prefsB2.status === 200);
+  check('B discovers', openB.status === 200, `status ${openB.status}`);
 
-  step('6. Ranked discovery with radius');
+  step('6. Worldwide discovery is age/gender-first with no distance');
   const deckA = await api('/discovery?limit=30', { token: tokenA });
   const personB = (deckA.data?.profiles || []).find((p) => p.id === createdProfileIds[1]);
   check('B appears in A deck', deckA.status === 200 && Boolean(personB), `status ${deckA.status}, deck ${deckA.data?.profiles?.length ?? 0}`);
-  check('distance band is a 5 km multiple', personB && Number.isInteger(personB.distanceKm) && personB.distanceKm % 5 === 0, `distanceKm=${personB?.distanceKm}`);
-  check('distance is plausible (~70 km Lagos↔Abeokuta)', personB && personB.distanceKm >= 50 && personB.distanceKm <= 90, `distanceKm=${personB?.distanceKm}`);
+  check('payloads carry no distance field', personB && personB.distanceKm === undefined, `distanceKm=${personB?.distanceKm}`);
   check('raw coordinates are never returned', personB && personB.location_lat === undefined && personB.location_lng === undefined);
   check('deck payloads carry no persona markers', personB && JSON.stringify(personB).indexOf('isNpc') === -1);
-
-  const tightPrefs = await api('/me/preferences', { token: tokenA, method: 'PATCH', body: { gender: 'women', minAge: 18, maxAge: 45, maxDistanceKm: 5 } });
-  check('radius can be tightened to 5 km', tightPrefs.status === 200, `status ${tightPrefs.status}`);
-  const tightDeck = await api('/discovery?limit=30', { token: tokenA });
-  const tightB = (tightDeck.data?.profiles || []).find((p) => p.id === createdProfileIds[1]);
-  check('5 km radius excludes the ~70 km candidate', tightDeck.status === 200 && !tightB, `status ${tightDeck.status}`);
-  const restorePrefs = await api('/me/preferences', { token: tokenA, method: 'PATCH', body: ACCOUNTS.a.prefs });
-  check('radius restored to 100 km', restorePrefs.status === 200, `status ${restorePrefs.status}`);
+  const stalePrefs = await api('/me/preferences', { token: tokenA, method: 'PATCH', body: { ...ACCOUNTS.a.prefs, city: 'Lagos', maxDistanceKm: 5 } });
+  check('stale location preferences are accepted and ignored', stalePrefs.status === 200, `status ${stalePrefs.status}`);
+  const worldDeck = await api('/discovery?limit=30', { token: tokenA });
+  const worldB = (worldDeck.data?.profiles || []).find((p) => p.id === createdProfileIds[1]);
+  check('stale radius never hides a worldwide candidate', worldDeck.status === 200 && Boolean(worldB), `status ${worldDeck.status}`);
 
   step('6a. Photo lists reject media the member does not own');
   const foreign = [
@@ -471,7 +455,7 @@ async function main() {
   check('B like completes the mutual match', likeB.status === 200 && likeB.data?.isMatch === true && Boolean(likeB.data?.match?.id), `status ${likeB.status}`);
   matchId = likeB.data?.match?.id || '';
 
-  step('8. Two-way messaging through the authenticated API (1 credit per send)');
+  step('8. Two-way messaging through the authenticated API (published text price)');
   // Session load applies today's drip, so this is the stable pre-send balance.
   const creditsSessionA = await api('/auth/session', { token: tokenA });
   const beforeA = Number(creditsSessionA.data?.user?.credits);
@@ -555,12 +539,12 @@ async function main() {
 
   step('12. Exhausted balance hits the paywall (KB §18E)');
   // Spend A's remaining credits through the same member send path the app uses
-  // (1 credit each) instead of writing the balance with a privileged client, so
+  // at the published text price instead of writing the balance with a privileged client, so
   // the paywall is proven end to end. Today's daily drip was already applied
   // when A's session loaded, so it cannot silently refill mid-drain.
   let paywallReached = false;
   let drainedBalance = NaN;
-  for (let sent = 0; sent < 40 && !paywallReached; sent++) {
+  for (let sent = 0; sent < 60 && !paywallReached; sent++) {
     const drain = await api(`/matches/${matchId}/messages`, {
       token: tokenA,
       method: 'POST',

@@ -66,6 +66,7 @@ export const GoogleSignInButton: React.FC<GoogleSignInButtonProps> = ({ onCreden
   const onCredentialRef = useRef(onCredential);
   const onErrorRef = useRef(onError);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
   const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID?.trim();
 
   useEffect(() => { onCredentialRef.current = onCredential; }, [onCredential]);
@@ -100,6 +101,7 @@ export const GoogleSignInButton: React.FC<GoogleSignInButtonProps> = ({ onCreden
     }).catch((error: unknown) => {
       if (cancelled) return;
       setLoading(false);
+      setFailed(true);
       onErrorRef.current(error instanceof Error ? error.message : 'Google sign-in could not load.');
     });
 
@@ -110,8 +112,22 @@ export const GoogleSignInButton: React.FC<GoogleSignInButtonProps> = ({ onCreden
 
   return (
     <div className="relative w-full min-h-[3.25rem] flex justify-center overflow-hidden rounded-full" aria-busy={loading || disabled}>
-      <div ref={hostRef} className={`w-full flex justify-center ${disabled ? 'pointer-events-none opacity-60' : ''}`} />
-      {loading && <div className="absolute inset-0 rounded-full border border-[#E8E4DC] bg-white animate-pulse" aria-hidden="true" />}
+      {!failed && (
+        <div ref={hostRef} className={`w-full flex justify-center ${disabled ? 'pointer-events-none opacity-60' : ''}`} />
+      )}
+      {loading && !failed && (
+        <div
+          className="absolute inset-0 rounded-full border border-[#E8E4DC] bg-white animate-pulse flex items-center justify-center text-[0.875rem] font-medium text-[#5F6368]"
+          aria-hidden="true"
+        >
+          Continue with Google
+        </div>
+      )}
+      {failed && (
+        <p className="flex min-h-[3.25rem] w-full items-center justify-center rounded-full border border-dashed border-[#E0D8CC] px-4 text-center text-[0.78rem] leading-snug text-[#8A837A]">
+          Google sign-in is unavailable. Continue with email.
+        </p>
+      )}
     </div>
   );
 };

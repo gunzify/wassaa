@@ -18,3 +18,7 @@ coverage/
 .vercel
 .env*.local
 legal/site/
+
+# unoptimised source video and QA screenshots live outside git
+/HOMEPAGE.mp4
+/homepage-mobile-live.png

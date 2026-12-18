@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Synthetic Profiles and Automated Messaging Disclosure — WASSAA</title>
+<meta name="description" content="Automated profiles for WASSAA." />
+<meta name="robots" content="index, follow" />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='78' font-size='78' font-family='serif' fill='%23b85a3c'>W</text></svg>" />
+<style>
+:root {
+  --canvas: #f7f5f0;
+  --surface: #ffffff;
+  --ink: #1a1816;
+  --muted: #6b665f;
+  --faint: #9c958d;
+  --line: #e8e4dc;
+  --brand: #b85a3c;
+  --brand-wash: #f5eae5;
+  --radius: 16px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --canvas: #14110f;
+    --surface: #1c1917;
+    --ink: #f3efe9;
+    --muted: #a8a099;
+    --faint: #837c75;
+    --line: #2e2a27;
+    --brand: #d9795a;
+    --brand-wash: #2a201c;
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--canvas);
+  color: var(--ink);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 16px;
+  line-height: 1.65;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--brand); text-decoration-thickness: 1px; text-underline-offset: 2px; }
+a:hover { text-decoration-thickness: 2px; }
+header.site {
+  position: sticky; top: 0; z-index: 10;
+  background: color-mix(in srgb, var(--canvas) 92%, transparent);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--line);
+}
+.site-inner {
+  max-width: 1080px; margin: 0 auto; padding: 14px 20px;
+  display: flex; align-items: center; gap: 18px; flex-wrap: wrap;
+}
+.wordmark {
+  font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase;
+  font-size: 0.9rem; color: var(--ink); text-decoration: none;
+}
+.wordmark span { color: var(--brand); }
+nav.site { display: flex; gap: 18px; margin-left: auto; flex-wrap: wrap; }
+nav.site a { font-size: 0.86rem; color: var(--muted); text-decoration: none; padding: 4px 0; }
+nav.site a:hover { color: var(--ink); }
+nav.site a[aria-current="page"] { color: var(--ink); font-weight: 600; box-shadow: inset 0 -2px 0 var(--brand); }
+main { max-width: 1080px; margin: 0 auto; padding: 32px 20px 80px; }
+.doc { max-width: 760px; }
+.eyebrow {
+  font-size: 0.72rem; letter-spacing: 0.16em; text-transform: uppercase;
+  color: var(--faint); margin: 0 0 10px;
+}
+h1 {
+  font-size: clamp(1.7rem, 4vw, 2.35rem); line-height: 1.15; letter-spacing: -0.02em;
+  margin: 0 0 14px; font-weight: 650;
+}
+h2 {
+  font-size: 1.22rem; line-height: 1.3; margin: 2.4em 0 0.7em;
+  padding-top: 1.1em; border-top: 1px solid var(--line); font-weight: 650;
+}
+h3 { font-size: 1.02rem; margin: 1.8em 0 0.4em; font-weight: 650; }
+h4 { font-size: 0.95rem; margin: 1.4em 0 0.3em; }
+p { margin: 0 0 1em; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 2em 0; }
+ul, ol { margin: 0 0 1em; padding-left: 1.35em; }
+li { margin: 0.3em 0; }
+li > strong:first-child { color: var(--ink); }
+code {
+  font-family: ui-monospace, SFMono-Regular, "Space Mono", Menlo, monospace;
+  font-size: 0.86em; background: var(--brand-wash); color: var(--ink);
+  padding: 0.12em 0.4em; border-radius: 5px;
+}
+blockquote {
+  margin: 1.6em 0; padding: 18px 20px;
+  background: var(--surface); border: 1px solid var(--line);
+  border-left: 3px solid var(--brand); border-radius: 12px;
+}
+blockquote p { margin: 0 0 0.7em; font-size: 0.95rem; }
+blockquote p:last-child { margin-bottom: 0; }
+.blockquote-label {
+  display: block; font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase;
+  color: var(--brand); font-weight: 700; margin-bottom: 8px;
+}
+.table-wrap { overflow-x: auto; margin: 1.4em 0; border: 1px solid var(--line); border-radius: 12px; }
+table { border-collapse: collapse; width: 100%; font-size: 0.88rem; background: var(--surface); }
+th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { background: var(--brand-wash); font-weight: 600; white-space: nowrap; }
+tbody tr:last-child td { border-bottom: 0; }
+.meta { color: var(--muted); font-size: 0.85rem; margin: 0 0 26px; }
+.meta strong { color: var(--ink); font-weight: 600; }
+.draft {
+  max-width: 1080px; margin: 14px auto 0; padding: 12px 16px;
+  border: 1px solid var(--brand); border-radius: 12px; background: var(--brand-wash);
+  font-size: 0.85rem; color: var(--ink);
+}
+.draft strong { color: var(--brand); }
+.draft code { background: transparent; padding: 0; }
+.cards { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); margin-top: 28px; }
+.card-link {
+  display: block; padding: 22px; border-radius: var(--radius);
+  background: var(--surface); border: 1px solid var(--line); text-decoration: none; color: inherit;
+}
+.card-link:hover { border-color: var(--brand); }
+.card-link h2 { border: 0; padding: 0; margin: 0 0 6px; font-size: 1.02rem; }
+.card-link p { margin: 0; color: var(--muted); font-size: 0.88rem; }
+footer.site {
+  border-top: 1px solid var(--line); margin-top: 40px;
+  color: var(--faint); font-size: 0.8rem;
+}
+footer.site .site-inner { display: block; padding: 24px 20px; }
+footer.site a { color: var(--muted); }
+@media print {
+  header.site, footer.site, .draft { display: none; }
+  body { background: #fff; }
+  a { color: inherit; text-decoration: none; }
+  h2 { break-after: avoid; }
+}
+</style>
+</head>
+<body>
+<header class="site">
+  <div class="site-inner">
+    <a class="wordmark" href="./index.html">WASSAA<span>.</span>legal</a>
+    <nav class="site"><a href="./terms.html">Terms of Service</a><a href="./privacy.html">Privacy Policy</a><a href="./automated-profiles.html" aria-current="page">Automated profiles</a></nav>
+  </div>
+</header>
+<div class="draft"><strong>Draft.</strong> Not ready to accept members' consent. Complete <code>[COMPANY LEGAL NAME]</code>, <code>[RC NUMBER]</code>, <code>[REGISTERED ADDRESS]</code> in <code>legal/site.config.json</code> and rebuild.</div>
+<main><article class="doc">
+  <p class="eyebrow">Automated profiles</p>
+  <p><strong>Effective date:</strong> 8 November 2026 <strong>Applies to:</strong> all Members, all territories <strong>Part of:</strong> the WASSAA Terms of Service (Clause 4)</p>
+<hr />
+<h2 id="part-a-what-this-means-in-plain-language">PART A — WHAT THIS MEANS, IN PLAIN LANGUAGE</h2>
+<ol><li><strong>Not every profile on WASSAA is a real person.</strong> Some profiles are operated by WASSAA. We call these <strong>Automated Profiles</strong>.</li><li><strong>Automated Profiles are marked in the app.</strong> Their profile card and their conversation carry an <strong>"Automated profile"</strong> badge (also described on screen as <em>"AI persona — replies are generated, not written by a person"</em>).</li><li><strong>Replies from an Automated Profile are generated</strong>, either from pre-written scripts or by an artificial-intelligence system. The person in the photograph does not exist, or has licensed the image; the words are produced by software.</li><li><strong>Replies may arrive after a delay.</strong> That delay is deliberate scheduling by our software. It is <strong>not</strong> evidence that a human being was typing, reading, or thinking about your message.</li><li><strong>Chatting uses Credits.</strong> Credits spent on messages and actions are spent whether the other side is a person or an Automated Profile. Because Automated Profiles are marked, you can always tell before you spend.</li><li><strong>You can avoid them entirely.</strong> In <strong>Settings → Discovery → "Show automated profiles"</strong> you may switch them off. Conversations already open remain readable; no further automated replies are generated for you.</li><li><strong>You cannot buy an Automated Profile's attention.</strong> Automated Profiles never solicit money, do not send payment requests, and will never ask you to move to another app or platform.</li></ol>
+<p>If anything in Part A is inaccurate about our product at the time you read it, the product is wrong and we will fix it. The legal terms below are the binding version.</p>
+<hr />
+<h2 id="part-b-formal-disclosure">PART B — FORMAL DISCLOSURE</h2>
+<h3 id="1-definitions">1. Definitions</h3>
+<p>1.1 Capitalised terms not defined in this Disclosure have the meanings given in the Terms of Service.</p>
+<p>1.2 "<strong>Automated Profile</strong>" means a profile on the Service that is not operated by a natural person, including any persona, character, or synthetic identity operated by us or on our behalf, together with any messages, reactions, or Content generated by scripted logic, templates, or artificial-intelligence systems.</p>
+<p>1.3 "<strong>Generated Content</strong>" means any Content in or from an Automated Profile that is produced by software, including pre-authored scripts, variable substitution, intent-classified responses, and output from a language model.</p>
+<p>1.4 "<strong>Marker</strong>" means the visual indicator applied to an Automated Profile in its profile view and in its conversation view.</p>
+<h3 id="2-identification">2. Identification</h3>
+<p>2.1 Every Automated Profile carries a Marker. The Marker is displayed: (a) on the profile card; (b) in the conversation header; and (c) adjacent to the first generated message in the conversation.</p>
+<p>2.2 The Marker is applied by the Service and is not removable by the Member. Members shall not remove, obscure, or replicate a Marker, and shall not represent an Automated Profile as a natural person or a natural person as an Automated Profile.</p>
+<p>2.3 Members may filter Automated Profiles from discovery. The filter is provided at no charge and does not require a paid tier.</p>
+<h3 id="3-nature-and-origin-of-generated-content">3. Nature and Origin of Generated Content</h3>
+<p>3.1 Generated Content may be authored in advance, selected from a corpus according to a classification of your message, or produced at the time of interaction by a third-party language model.</p>
+<p>3.2 Generated Content is <strong>not</strong> attributable to any natural person, does not represent the views or knowledge of any natural person, and may be inaccurate, incomplete, repetitive, or inappropriate. It must not be relied upon as advice of any kind, including medical, legal, financial, safety, or professional advice.</p>
+<p>3.3 Photographs and media associated with Automated Profiles are synthetic or licensed. They may depict persons who do not exist. Any resemblance to a real individual is coincidental.</p>
+<p>3.4 Timing. Generated Content may be transmitted after a scheduled delay intended to approximate conversational rhythm. Such timing is a product-design decision and is not a representation that a natural person is present, attentive, or responding.</p>
+<p>3.5 Automated Profiles do not consume, read, or reply to Content outside the conversation to which they are party, save as described in the Privacy Policy.</p>
+<h3 id="4-charges-and-credits">4. Charges and Credits</h3>
+<p>4.1 Where a Member sends a message, performs an action, or accesses a feature that consumes Credits, Credits are consumed at the disclosed rate irrespective of whether the counterparty is a natural person or an Automated Profile.</p>
+<p>4.2 <strong>Because Automated Profiles are marked before the point of interaction, a Member is at all times able to identify the nature of the counterparty prior to incurring any charge.</strong></p>
+<p>4.3 We do not operate any feature in which the identity of an Automated Profile is withheld, disguised, or made discoverable only after payment.</p>
+<p>4.4 Credits consumed in an Automated Profile conversation are subject to the refund provisions of the Terms.</p>
+<h3 id="5-limits-we-observe">5. Limits We Observe</h3>
+<p>5.1 We do not use Automated Profiles to: (a) solicit money, gifts, or payments from Members; (b) induce a Member to purchase Credits by representing that a specific natural person is interested in them; (c) move a Member to a third-party platform; or (d) obtain identity documents, financial credentials, or one-time passcodes.</p>
+<p>5.2 Automated Profiles do not claim to be a specific, identifiable real individual, and do not claim to hold a rank, office, or appointment.</p>
+<p>5.3 Automated Profiles are subject to the same content standards as Member Content, and can be reported through the in-app reporting flow.</p>
+<h3 id="6-reporting-and-correction">6. Reporting and Correction</h3>
+<p>6.1 If you believe an Automated Profile is not marked, is behaving contrary to Clause 5, or that a natural person is being presented as an Automated Profile, report it in-app or at <strong>support@wassaadating.com</strong>.</p>
+<p>6.2 We shall investigate reports made under Clause 6.1 and shall, where a breach is established, remove or correct the profile and, where appropriate, credit the Member's Account.</p>
+<h3 id="7-data">7. Data</h3>
+<p>7.1 Where Generated Content is produced by a third-party language model, the Content of the conversation and the profile fields reasonably necessary to produce a reply may be transmitted to that provider. The categories of data, the providers engaged, and the retention position are described in the Privacy Policy.</p>
+<p>7.2 We do not use your Member Content to train a language model for the purpose of operating Automated Profiles without your consent, save where the Content has been aggregated and de-identified.</p>
+<h3 id="8-relationship-to-the-terms">8. Relationship to the Terms</h3>
+<p>8.1 This Disclosure forms part of the Terms. In the event of inconsistency between this Disclosure and any marketing material, store listing, advertisement, or in-product description, <strong>this Disclosure prevails</strong>, and we shall correct the inconsistent material within a reasonable period.</p>
+<p>8.2 Nothing in this Disclosure limits any right or remedy available to you under applicable consumer-protection law.</p>
+<hr />
+<p><em>Template prepared for internal use. Not legal advice. The product must actually display the Marker, provide the filter, and refrain from the conduct in Clause 5 before this Disclosure is published — otherwise the document is false and increases, rather than reduces, exposure.</em></p>
+</article></main>
+<footer class="site">
+  <div class="site-inner">
+    <p>WASSAA · https://www.wassaadating.com</p>
+    <p>Questions about these documents? <a href="mailto:support@wassaadating.com">support@wassaadating.com</a></p>
+  </div>
+</footer>
+</body>
+</html>

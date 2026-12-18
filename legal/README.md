@@ -13,24 +13,21 @@ The markdown files are the source of truth. Do not edit `site/` — it is genera
 ## Build and deploy
 
 ```bash
-node scripts/build-legal.mjs      # renders legal/site/ from the markdown above
-cd legal/site && npx vercel deploy --prod --yes
+node scripts/build-legal.mjs      # renders legal/site/ and copies the HTML into frontend/public/legal/
 ```
 
-The static site is its own Vercel project, **`wassaa-legal`**, live at <https://wassaa-legal.vercel.app>:
+The build also copies the rendered HTML into `frontend/public/legal/`, so the member app serves the policies same-origin under `/legal/` (for example `https://www.wassaadating.com/legal/terms.html`). That is what `frontend/src/constants/legal.ts` points at. The earlier standalone `wassaa-legal.vercel.app` project is no longer referenced and was still returning 404 on 2026-12-18.
 
-| Page | URL |
+| Page | Same-origin URL |
 |---|---|
-| Index | <https://wassaa-legal.vercel.app/> |
-| Terms of Service | <https://wassaa-legal.vercel.app/terms.html> |
-| Privacy Policy | <https://wassaa-legal.vercel.app/privacy.html> |
-| Automated profiles | <https://wassaa-legal.vercel.app/automated-profiles.html> |
-
-The app reads the base URL from one place, `frontend/src/constants/legal.ts`. Change it there if you move the documents to a custom domain (`legal.wassaadating.com`, or copy `legal/site/` into `frontend/public/legal/` to serve them same-origin at `/legal/terms.html`).
+| Index | `/legal/index.html` |
+| Terms of Service | `/legal/terms.html` |
+| Privacy Policy | `/legal/privacy.html` |
+| Automated profiles | `/legal/automated-profiles.html` |
 
 ## Placeholders to fill before publishing
 
-Edit `legal/site.config.json`, rebuild, redeploy. Anything left blank renders as a bracketed token **and** puts a draft banner on every page.
+Edit `legal/site.config.json`, then rebuild and redeploy the member app. Anything left blank renders as a bracketed token **and** puts a draft banner on every page.
 
 - `companyName`, `registrationNumber`, `address` — the contracting entity. Still blank.
 - `supportEmail`, `privacyEmail`, `dpoEmail` — now set to `@wassaadating.com` addresses; **create and confirm those mailboxes** before members rely on them.
@@ -40,7 +37,8 @@ Edit `legal/site.config.json`, rebuild, redeploy. Anything left blank renders as
 
 ## Where the app links them
 
-- `frontend/src/components/screens/SignUpScreen.tsx` — consent line under "Continue with email", covering the Google button below it.
+- `frontend/src/components/screens/SignUpScreen.tsx` ? consent line under "Create account with email", covering the Google button below it.
+- `frontend/src/components/common/AuthLayout.tsx` ? footer link "How profiles work" pointing at the automated-profiles disclosure.
 - `frontend/src/components/screens/SettingsPrivacyScreen.tsx` — "Legal" section with all three documents, after Account.
 
 ## What the product must actually do for these documents to be true

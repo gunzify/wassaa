@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { SplashScreen } from './components/screens/SplashScreen';
 import { SignUpScreen } from './components/screens/SignUpScreen';
+import { AuthLayout } from './components/common/AuthLayout';
 import { EmailVerificationScreen } from './components/screens/EmailVerificationScreen';
 import { PhoneVerificationScreen } from './components/screens/PhoneVerificationScreen';
 import { ProfessionSelectionScreen } from './components/screens/ProfessionSelectionScreen';
@@ -863,7 +864,7 @@ export default function App() {
   ) : undefined;
 
   // Screens that are full-bleed (no padding/centering from shell)
-  const isFullBleed = ['splash', 'match_screen', 'chat', 'profile_view'].includes(currentScreen);
+  const isFullBleed = ['splash', 'signup', 'email_verify', 'match_screen', 'chat', 'profile_view'].includes(currentScreen);
 
   return (
     <div className="min-h-[100dvh] bg-[#F7F5F0] text-[#1A1816] flex flex-col font-['Plus_Jakarta_Sans',sans-serif]">
@@ -894,28 +895,35 @@ export default function App() {
             <>
               {currentScreen === 'splash' && (
                 <SplashScreen
-                  onCreateAccount={() => setCurrentScreen('signup')}
-                  onLogIn={() => setCurrentScreen('signup')}
+                  onCreateAccount={() => { setEmailAuthMode('signup'); setCurrentScreen('signup'); }}
+                  onLogIn={() => { setEmailAuthMode('signin'); setCurrentScreen('email_verify'); }}
                 />
               )}
 
               {currentScreen === 'signup' && (
-                <SignUpScreen
-                  onBack={() => setCurrentScreen('splash')}
-                  onContinueEmail={() => { setEmailAuthMode('signup'); setCurrentScreen('email_verify'); }}
-                  onLogIn={() => { setEmailAuthMode('signin'); setCurrentScreen('email_verify'); }}
-                  onGoogleCredential={handleGoogleCredential}
-                  onGoogleError={showToast}
-                  googleBusy={googleBusy}
-                />
+                <AuthLayout onBack={() => setCurrentScreen('splash')}>
+                  <SignUpScreen
+                    onContinueEmail={() => { setEmailAuthMode('signup'); setCurrentScreen('email_verify'); }}
+                    onLogIn={() => { setEmailAuthMode('signin'); setCurrentScreen('email_verify'); }}
+                    onGoogleCredential={handleGoogleCredential}
+                    onGoogleError={showToast}
+                    googleBusy={googleBusy}
+                  />
+                </AuthLayout>
               )}
 
               {currentScreen === 'email_verify' && (
-                <EmailVerificationScreen
-                  mode={emailAuthMode}
-                  onBack={() => setCurrentScreen('signup')}
-                  onVerified={handleEmailVerified}
-                />
+                <AuthLayout onBack={() => setCurrentScreen('signup')}>
+                  <EmailVerificationScreen
+                    key={emailAuthMode}
+                    mode={emailAuthMode}
+                    onVerified={handleEmailVerified}
+                    onGoogleCredential={handleGoogleCredential}
+                    onGoogleError={showToast}
+                    googleBusy={googleBusy}
+                    onSwitchMode={() => setEmailAuthMode((mode) => mode === 'signup' ? 'signin' : 'signup')}
+                  />
+                </AuthLayout>
               )}
             </>
           ) : (
@@ -1055,7 +1063,6 @@ export default function App() {
                   messages={activeMessages}
                   isBlocked={chatPartner ? blockedUserIds.includes(chatPartner.id) : false}
                   credits={credits}
-                  freeChat={Boolean(currentUser.freeChat)}
                   onOpenStore={openStore}
                   onBack={() => setCurrentScreen(chatOrigin)}
                   onSendMessage={handleSendMessage}

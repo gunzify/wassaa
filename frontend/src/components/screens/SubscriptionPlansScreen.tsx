@@ -1,5 +1,5 @@
 import React from 'react';
-import { Coins, X, Zap, Gift, TrendingUp } from 'lucide-react';
+import { Coins, X, Zap } from 'lucide-react';
 import { CreditPack } from '../../types';
 import { packChargeNote, packPriceLabel } from '../../lib/money';
 
@@ -64,19 +64,6 @@ export const SubscriptionPlansScreen: React.FC<SubscriptionPlansScreenProps> = (
       </div>
 
       <>
-          {/* How credits work */}
-          <div className="bg-white border border-[#E8E4DC] rounded-2xl p-4 mb-5 space-y-2.5 shadow-[0_1px_3px_rgba(0,0,0,0.06)]">
-            {[
-              { icon: Gift, text: 'Replies never cost you anything — only what you send does.' },
-              { icon: TrendingUp, text: `New members start with 25 free credits and ${dailyCreditAllowance} more each day.` },
-            ].map(({ icon: Icon, text }) => (
-              <div key={text} className="flex items-start gap-2.5 text-xs text-[#6B665F] leading-relaxed">
-                <Icon className="w-3.5 h-3.5 text-[#B85A3C] mt-0.5 shrink-0" />
-                <span>{text}</span>
-              </div>
-            ))}
-          </div>
-
           {/* Boost */}
           <button
             type="button"
@@ -90,7 +77,7 @@ export const SubscriptionPlansScreen: React.FC<SubscriptionPlansScreenProps> = (
               </span>
               <span>
                 <span className="block text-sm font-semibold">Boost — be seen first for 1 hour</span>
-                <span className="block text-xs text-[#6B665F]">Jump to the top of everyone’s deck nearby.</span>
+                <span className="block text-xs text-[#6B665F]">Jump to the top of every deck worldwide.</span>
               </span>
             </span>
             <span className="shrink-0 text-xs font-semibold font-['Space_Mono',monospace] text-[#B85A3C] bg-[#F5EAE5] px-3 py-1.5 rounded-full border border-[#E8D5CD]">100</span>
@@ -122,7 +109,7 @@ export const SubscriptionPlansScreen: React.FC<SubscriptionPlansScreenProps> = (
                   </div>
                 </div>
                 <ul className="mt-3 mb-4 space-y-1">
-                  {pack.features.map((feature) => (
+                  {pack.features.filter((feature) => !/^About\s+[\d,]+\s+text messages?$/i.test(feature)).map((feature) => (
                     <li key={feature} className="text-xs text-[#6B665F] flex items-center gap-2">
                       <Coins className="w-3 h-3 text-[#B85A3C] shrink-0" />
                       {feature}
@@ -139,7 +126,7 @@ export const SubscriptionPlansScreen: React.FC<SubscriptionPlansScreenProps> = (
               </article>
             ))}
             <p className="text-[0.7rem] text-[#9C958D] text-center leading-relaxed px-2">
-              Payments are processed securely by Paystack. Credits never expire and are added the moment payment is confirmed.
+              Payments are processed securely by Paystack. Credits never expire and are added as soon as payment is confirmed.
             </p>
           </div>
       </>

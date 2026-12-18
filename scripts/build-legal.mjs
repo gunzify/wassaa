@@ -449,5 +449,14 @@ fs.writeFileSync(
   ) + '\n'
 );
 
-console.log(`Built ${DOCS.length + 1} pages into legal/site/`);
+// The member app serves the policies same-origin at /legal/*.html so sign-up
+// consent links never depend on a separate deployment staying online.
+const appLegalDir = path.join(root, 'frontend', 'public', 'legal');
+fs.rmSync(appLegalDir, { recursive: true, force: true });
+fs.mkdirSync(appLegalDir, { recursive: true });
+for (const file of fs.readdirSync(outDir)) {
+  if (file.endsWith('.html')) fs.copyFileSync(path.join(outDir, file), path.join(appLegalDir, file));
+}
+
+console.log(`Built ${DOCS.length + 1} pages into legal/site/ and frontend/public/legal/`);
 if (missing.length) console.warn(`Still placeholders: ${missing.join(', ')}`);

@@ -2,7 +2,7 @@
   "name": "wassaa",
   "private": true,
   "version": "1.0.0",
-  "description": "WASSAA - verified dating platform for Nigeria's uniformed and civilian professionals (PWA, Android, iOS).",
+  "description": "WASSAA - private dating platform for military, uniformed and civilian professionals worldwide (PWA).",
   "scripts": {
     "dev:frontend": "npm --prefix frontend run dev",
     "build:frontend": "npm --prefix frontend run build",
