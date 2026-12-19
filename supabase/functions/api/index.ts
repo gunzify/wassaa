@@ -69,10 +69,24 @@ const isFreeChat = (_p: Row) => false;
 const dailyCreditAllowance = (_p: Row) => 1;
 
 /** Pack catalogue priced for this member's country. Falls back to the NG band. */
+// Non-Nigerian members see USD at the capped ₦1,500 = $1 display rate; Paystack
+// still charges the exact naira amount from the pack price band. Keep this
+// normalization in the API too so an older database function/cached payload
+// cannot leak a local currency into the international paywall.
+const USD_NGN_DISPLAY_RATE = 1500;
+function packsForDisplay(packs: Row[], country: string): Row[] {
+  if (country === 'NG') return packs.map((p) => ({ ...p, displayCurrency: 'NGN', displayPrice: Number(p.priceNgn || 0) }));
+  return packs.map((p) => ({
+    ...p,
+    displayCurrency: 'USD',
+    displayPrice: Number((Number(p.priceNgn || 0) / USD_NGN_DISPLAY_RATE).toFixed(2))
+  }));
+}
 async function packsForCountry(db: ReturnType<typeof createClient>, country: string | null | undefined): Promise<Row[]> {
-  const { data, error } = await db.rpc('wassaa_credit_packs_for', { p_country: (country || 'NG').toUpperCase() });
-  if (error || !Array.isArray(data) || !data.length) return FALLBACK_PACKS;
-  return data as Row[];
+  const code = (country || 'NG').toUpperCase();
+  const { data, error } = await db.rpc('wassaa_credit_packs_for', { p_country: code });
+  if (error || !Array.isArray(data) || !data.length) return packsForDisplay(FALLBACK_PACKS, code);
+  return packsForDisplay(data as Row[], code);
 }
 
 function headers(origin: string | null): HeadersInit {
@@ -296,7 +310,7 @@ async function staffOwnsPersona(db: ReturnType<typeof createClient>, staff: Staf
 async function staffIdFrom(db: ReturnType<typeof createClient>, value: string): Promise<string | null> {
   if (!value) return null;
   if (isUuid(value)) return value;
-  if (!value.includes('@')) return null;
+  if (!String(value).includes('@')) return null;
   const { data } = await db.rpc('wassaa_staff_find', { p_email: value });
   return data ? String(data) : null;
 }
@@ -1248,7 +1262,7 @@ async function adminRoute(db: ReturnType<typeof createClient>, user: Row, path: 
     // A moderator's deck is their assignment list, full stop. Admins can ask for
     // one moderator's slice or the personas nobody has picked up yet.
     const scopedIds = admin ? null : await assignedPersonaIds(db, staff.userId);
-    let q = db.from('profiles').select('id,name,birth_date,gender,pronouns,company_or_org,duty_station,education_level,alma_mater,city,state,country_code,profession_category,profession_title,service,org_role,skill,class_of_service,bio,photos,interests,dating_goal,prompts,lifestyle,values_family,verification_status,npc_active,npc_ai_enabled,npc_photo_review,npc_quarantine_reason,npc,created_at', { count: 'exact' })
+    let q = db.from('profiles').select('id,name,birth_date,gender,sexuality,pronouns,company_or_org,duty_station,education_level,alma_mater,city,state,country_code,profession_category,profession_title,service,org_role,skill,class_of_service,bio,photos,interests,dating_goal,prompts,lifestyle,values_family,verification_status,npc_active,npc_ai_enabled,npc_photo_review,npc_quarantine_reason,npc,created_at', { count: 'exact' })
       .eq('is_npc', true);
     if (search) q = q.ilike('name', `%${search.replace(/[%_]/g, '')}%`);
     if (/^[A-Z]{2}$/.test(country)) q = q.eq('country_code', country);
@@ -1298,7 +1312,7 @@ async function adminRoute(db: ReturnType<typeof createClient>, user: Row, path: 
       }
     }
     return json({ npcs: (npcs || []).map((p: Row) => ({
-      id: p.id, name: p.name, age: ageOf(p.birth_date), birthDate: p.birth_date, gender: p.gender, pronouns: p.pronouns,
+      id: p.id, name: p.name, age: ageOf(p.birth_date), birthDate: p.birth_date, gender: p.gender, sexuality: p.sexuality, pronouns: p.pronouns,
       city: p.city, state: p.state, countryCode: p.country_code || 'NG', companyOrOrg: p.company_or_org, dutyStation: p.duty_station,
       educationLevel: p.education_level, almaMater: p.alma_mater,
       professionCategory: p.profession_category, professionTitle: p.profession_title, classOfService: p.class_of_service,

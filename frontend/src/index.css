@@ -211,6 +211,14 @@
     padding-bottom: calc(7rem + env(safe-area-inset-bottom, 0px));
   }
 
+  /* Fill the viewport frame above the dock instead of growing with content.
+     Used by Swipe so the header, card and actions never require scrolling. */
+  .screen-fill {
+    flex: 1 1 0%;
+    min-height: 0;
+    overflow: hidden;
+  }
+
   /* Single-task steps (auth, onboarding) centre in the viewport instead of
      stacking their own min-h-screen on top of the shell. */
   .screen-center {

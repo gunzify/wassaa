@@ -6,6 +6,7 @@ import {
   Camera,
   Coins,
   Plus,
+  RefreshCw,
   Trash2,
 } from 'lucide-react';
 import {
@@ -22,7 +23,7 @@ import {
   SexualityPreference,
 } from '../../types';
 import { WassaaApi } from '../../services/api';
-import { packChargeNote, packPriceLabel } from '../../lib/money';
+import { internationalPricingNote, packChargeNote, packPriceLabel } from '../../lib/money';
 import { COUNTRY_OPTIONS, findCountry, servicesFor } from '../../data/countries';
 import { preparePhoto } from '../../services/media';
 import { track } from '../../services/analytics';
@@ -1088,6 +1089,8 @@ export const RealDatingOnboardingFlow: React.FC<RealDatingOnboardingFlowProps> =
   // STEP 12: Final launch paywall (skippable)
   if (step === 12) {
     const available = packs.filter((p) => p.priceNgn > 0);
+    const paywallCountry = (countryCode || customCountryCode || initialUser?.countryCode || 'NG').toUpperCase();
+    const pricingNote = internationalPricingNote(paywallCountry);
     return (
       <>
         {heading("Unlock more connections", "Choose a one-time credit pack to start conversations right away.")}
@@ -1097,13 +1100,35 @@ export const RealDatingOnboardingFlow: React.FC<RealDatingOnboardingFlowProps> =
               <p className="font-['Space_Mono',monospace] text-[0.65rem] uppercase tracking-[0.18em] text-[#E8B49B]">Your welcome balance</p>
               <p className="mt-1 font-['Cormorant_Garamond',serif] text-3xl font-semibold leading-none">{credits} credits</p>
             </div>
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#B85A3C] text-white">
-              <Coins className="h-6 w-6" />
-            </span>
+            <div className="flex shrink-0 items-center gap-2">
+              <button
+                type="button"
+                onClick={() => void loadPaywallPacks()}
+                disabled={packsLoading}
+                aria-label="Refresh credit packs"
+                title="Refresh credit packs"
+                className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-white/10 text-white transition-colors hover:bg-white/20 disabled:opacity-50"
+              >
+                <RefreshCw className={`h-4 w-4 ${packsLoading ? 'animate-spin' : ''}`} />
+              </button>
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#B85A3C] text-white">
+                <Coins className="h-6 w-6" />
+              </span>
+            </div>
           </div>
         </div>
 
-        {packsLoading || (!packsRequested && !packsError && available.length === 0 && !!onLoadPacks) ? (
+        {pricingNote && (
+          <p className="mb-3 rounded-xl border border-[#E8D5CD] bg-[#F5EAE5] px-3 py-2 text-center text-[0.7rem] font-medium leading-relaxed text-[#8A4B32]">
+            {pricingNote}
+          </p>
+        )}
+
+        {packsError && available.length > 0 && (
+          <p role="alert" className="mb-3 text-center text-xs text-[#9B2C2C]">{packsError}</p>
+        )}
+
+        {(packsLoading && available.length === 0) || (!packsRequested && !packsError && available.length === 0 && !!onLoadPacks) ? (
           <div className="space-y-3" role="status" aria-label="Loading credit packs">
             {[0, 1, 2].map((idx) => (
               <div key={idx} className="h-36 animate-pulse rounded-2xl border border-[#E8E4DC] bg-white" />
@@ -1133,9 +1158,9 @@ export const RealDatingOnboardingFlow: React.FC<RealDatingOnboardingFlowProps> =
                       <p className="text-xs font-medium text-[#6B665F]">{pack.credits.toLocaleString()} credits</p>
                     </div>
                     <div className="text-right shrink-0">
-                      <p className="font-['Space_Mono',monospace] text-lg font-semibold text-[#1A1816]">{packPriceLabel(pack)}</p>
-                      {packChargeNote(pack) && (
-                        <p className="mt-0.5 text-[0.65rem] text-[#9C958D]">{packChargeNote(pack)}</p>
+                      <p className="font-['Space_Mono',monospace] text-lg font-semibold text-[#1A1816]">{packPriceLabel(pack, paywallCountry)}</p>
+                      {packChargeNote(pack, paywallCountry) && (
+                        <p className="mt-0.5 text-[0.65rem] text-[#9C958D]">{packChargeNote(pack, paywallCountry)}</p>
                       )}
                     </div>
                   </div>
@@ -1154,7 +1179,7 @@ export const RealDatingOnboardingFlow: React.FC<RealDatingOnboardingFlowProps> =
                     onClick={() => onBuyPack(pack.id)}
                     className="mt-4 w-full rounded-full bg-[#B85A3C] px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#A04E33]"
                   >
-                    Buy {pack.credits.toLocaleString()} credits - {packPriceLabel(pack)}
+                    Buy {pack.credits.toLocaleString()} credits - {packPriceLabel(pack, paywallCountry)}
                   </button>
                 </article>
               );

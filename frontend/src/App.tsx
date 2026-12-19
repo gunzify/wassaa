@@ -82,6 +82,7 @@ export default function App() {
   // Discovery
   const [deck, setDeck] = useState<UserProfile[]>([]);
   const [deckIndex, setDeckIndex] = useState(0);
+  const [discoverLoading, setDiscoverLoading] = useState(false);
   // Explore keeps its own, wider page of people so browsing the grid never
   // reshuffles the deck the member was halfway through.
   const [exploreProfiles, setExploreProfiles] = useState<UserProfile[]>([]);
@@ -305,6 +306,7 @@ export default function App() {
 
   // ---------- Discovery deck ----------
   const loadDeck = useCallback(async () => {
+    setDiscoverLoading(true);
     try {
       const res = await WassaaApi.getDiscovery({ limit: 15 });
       setDeck(res.profiles);
@@ -312,6 +314,8 @@ export default function App() {
       saveStartupSnapshot({ deck: res.profiles });
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Could not refresh profiles');
+    } finally {
+      setDiscoverLoading(false);
     }
   }, [showToast]);
 
@@ -947,6 +951,9 @@ export default function App() {
 
   // Screens that are full-bleed (no padding/centering from shell)
   const isFullBleed = ['splash', 'signup', 'email_verify', 'password_reset', 'match_screen', 'chat', 'profile_view'].includes(currentScreen);
+  // Swipe fills the remaining viewport above the dock so its header, card and
+  // Like/Pass actions all fit without scrolling.
+  const fillsViewport = currentScreen === 'discover';
 
   return (
     <div className="min-h-[100dvh] bg-[#F7F5F0] text-[#1A1816] flex flex-col font-['Plus_Jakarta_Sans',sans-serif]">
@@ -972,7 +979,7 @@ export default function App() {
 
       {/* Main content area */}
       <main className={`flex min-h-0 flex-1 flex-col ${isFullBleed ? '' : 'items-center'}`}>
-        <div className={`w-full flex flex-col ${isFullBleed ? 'flex-1' : `screen ${showTabs ? 'screen-docked' : ''}`}`}>
+        <div className={`w-full flex flex-col ${isFullBleed ? 'flex-1' : `screen ${showTabs ? 'screen-docked' : ''} ${fillsViewport ? 'screen-fill' : ''}`}`}>
           {!currentUser ? (
             <>
               {currentScreen === 'splash' && (
@@ -1023,7 +1030,7 @@ export default function App() {
               )}
             </>
           ) : (
-            <div className={`w-full ${isFullBleed ? 'flex-1 flex flex-col' : ''}`}>
+            <div className={`w-full ${isFullBleed || fillsViewport ? 'min-h-0 flex-1 flex flex-col' : ''}`}>
               {currentScreen === 'splash' && (
                 <SplashScreen
                   onCreateAccount={() => setCurrentScreen('profession')}
@@ -1102,6 +1109,7 @@ export default function App() {
                   nextProfile={nextDiscoverProfile}
                   credits={credits}
                   headerAction={headerAction}
+                  loading={discoverLoading}
                   showSwipeHint={showSwipeHint && Boolean(currentDiscoverProfile)}
                   onDismissSwipeHint={dismissSwipeHint}
                   onSwipeLeft={handleSwipeLeft}
@@ -1109,7 +1117,7 @@ export default function App() {
                   onOpenProfile={(profile) => openProfile(profile, 'discover')}
                   onOpenFilter={() => setCurrentScreen('settings')}
                   onOpenStore={openStore}
-                  onResetDeck={() => void loadDeck()}
+                  onResetDeck={loadDeck}
                 />
               )}
 
@@ -1254,9 +1262,11 @@ export default function App() {
                 <SubscriptionPlansScreen
                   credits={credits}
                   packs={packs}
+                  countryCode={currentUser.countryCode}
                   freeChat={Boolean(currentUser.freeChat)}
                   creditRegionSupported={currentUser.creditRegionSupported !== false}
                   dailyCreditAllowance={currentUser.dailyCreditAllowance ?? 1}
+                  onRefreshPacks={loadOnboardingPacks}
                   onSelectPack={(packId) => void handleSelectPack(packId)}
                   onBoost={() => void handleBoost()}
                   onClose={() => setCurrentScreen('discover')}

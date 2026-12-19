@@ -46,6 +46,7 @@ export interface ClientProfile {
   dutyStation?: string;
   city: string;
   state: string;
+  countryCode?: string;
   bio: string;
   photos: string[];
   interests: string[];
@@ -171,6 +172,7 @@ function toUserProfile(p: ClientProfile, fallback?: Partial<UserProfile>): UserP
     dutyStation: p.dutyStation,
     city: p.city || '',
     state: p.state || '',
+    countryCode: p.countryCode || fallback?.countryCode || 'NG',
     bio: p.bio || '',
     photos: p.photos?.length ? p.photos : fallback?.photos || [],
     interests: p.interests || [],
@@ -257,6 +259,7 @@ export const WassaaApi = {
     if (updates.dutyStation !== undefined) body.dutyStation = updates.dutyStation;
     if (updates.city !== undefined) body.city = updates.city;
     if (updates.state !== undefined) body.state = updates.state;
+    if (updates.countryCode !== undefined) body.countryCode = updates.countryCode;
     if (updates.bio !== undefined) body.bio = updates.bio;
     if (updates.photos !== undefined) body.photos = updates.photos;
     if (updates.interests !== undefined) body.interests = updates.interests;

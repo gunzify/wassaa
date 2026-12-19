@@ -1234,6 +1234,7 @@
       nameBlock +
       field('birthDate', 'Date of birth', n.birthDate, 'YYYY-MM-DD') +
       selectField('gender', 'Gender', n.gender, [['female', 'Woman'], ['male', 'Man'], ['nonbinary', 'Non-binary'], ['other', 'Other']]) +
+      selectField('sexuality', 'Sexuality', n.sexuality || 'straight', [['straight', 'Straight'], ['gay', 'Gay'], ['lesbian', 'Lesbian'], ['bisexual', 'Bisexual'], ['pansexual', 'Pansexual'], ['queer', 'Queer'], ['asexual', 'Asexual'], ['demisexual', 'Demisexual'], ['questioning', 'Questioning'], ['other', 'Other'], ['prefer_not_to_say', 'Prefer not to say']]) +
       field('pronouns', 'Pronouns', n.pronouns, 'she/her, he/him') +
       field('countryCode', 'Country code', n.countryCode, 'US, GB, NG…') +
       section('Service & work', 'Cadre replaces rank entirely.') +
@@ -1383,6 +1384,7 @@
         name: name,
         birthDate: value('birthDate'),
         gender: value('gender'),
+        sexuality: value('sexuality'),
         pronouns: value('pronouns'),
         professionCategory: value('professionCategory'),
         professionTitle: value('professionTitle'),

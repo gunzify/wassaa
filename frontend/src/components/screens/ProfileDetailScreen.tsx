@@ -1,6 +1,7 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   ChevronLeft,
+  ChevronRight,
   X,
   Heart,
   Send,
@@ -47,19 +48,33 @@ export const ProfileDetailScreen: React.FC<ProfileDetailScreenProps> = ({
   const [lightboxIndex, setLightboxIndex] = useState(0);
   const lightboxRef = useRef<HTMLDivElement>(null);
   const galleryRef = useRef<HTMLDivElement>(null);
+  const photos = (profile?.photos || []).filter(Boolean);
 
-  // Fullscreen gallery follows Escape, and the lightbox scroll keeps its own
-  // position independent of the inline hero.
+  const goToLightbox = useCallback((index: number) => {
+    const last = photos.length - 1;
+    if (last < 0) return;
+    const next = Math.min(last, Math.max(0, index));
+    setLightboxIndex(next);
+    const el = lightboxRef.current;
+    if (el) el.scrollTo({ left: next * el.clientWidth, behavior: 'smooth' });
+  }, [photos.length]);
+
+  // Fullscreen gallery follows Escape and the arrow keys, and the lightbox
+  // scroll keeps its own position independent of the inline hero.
   useEffect(() => {
     if (!lightboxOpen) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setLightboxOpen(false); };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setLightboxOpen(false);
+      else if (e.key === 'ArrowRight') goToLightbox(lightboxIndex + 1);
+      else if (e.key === 'ArrowLeft') goToLightbox(lightboxIndex - 1);
+    };
     window.addEventListener('keydown', onKey);
     document.body.style.overflow = 'hidden';
     return () => {
       window.removeEventListener('keydown', onKey);
       document.body.style.overflow = '';
     };
-  }, [lightboxOpen]);
+  }, [lightboxOpen, lightboxIndex, goToLightbox]);
 
   const openGallery = () => {
     if (!photos.length) return;
@@ -67,15 +82,17 @@ export const ProfileDetailScreen: React.FC<ProfileDetailScreenProps> = ({
     setLightboxOpen(true);
   };
 
-  // Re-sync the lightbox scroll when it is (re)opened.
-  useEffect(() => {
+  // Position the lightbox only when it opens. Native horizontal scrolling owns
+  // the position afterward, so swiping is never fought by a re-sync effect.
+  useLayoutEffect(() => {
     if (!lightboxOpen || !lightboxRef.current) return;
-    lightboxRef.current.scrollTo({ left: lightboxIndex * lightboxRef.current.clientWidth, behavior: 'auto' });
-  }, [lightboxOpen, lightboxIndex]);
+    lightboxRef.current.scrollLeft = photoIndex * lightboxRef.current.clientWidth;
+    // Intentionally keyed on open only; photoIndex is read at open time.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lightboxOpen]);
 
   if (!profile) return null;
 
-  const photos = (profile.photos || []).filter(Boolean);
   const prompts = (profile.prompts || []).filter((p) => p.answer?.trim());
   const interests = profile.interests || [];
   const bio = quoteLine(profile);
@@ -141,7 +158,7 @@ export const ProfileDetailScreen: React.FC<ProfileDetailScreenProps> = ({
                   const next = Math.round(el.scrollLeft / Math.max(el.clientWidth, 1));
                   if (next !== photoIndex) setPhotoIndex(next);
                 }}
-                className="-mx-px flex h-[clamp(22rem,58dvh,34rem)] snap-x snap-mandatory overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                className="-mx-px flex h-[clamp(22rem,58dvh,34rem)] snap-x snap-mandatory touch-pan-x overscroll-x-contain overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
                 aria-label={`${profile.name}'s photos`}
               >
                 {photos.map((photo, index) => (
@@ -149,7 +166,7 @@ export const ProfileDetailScreen: React.FC<ProfileDetailScreenProps> = ({
                     key={photo + index}
                     src={photo}
                     alt={`${profile.name}, photo ${index + 1}`}
-                    className="h-full w-full shrink-0 snap-center object-cover object-[50%_28%]"
+                    className="h-full w-full flex-none basis-full shrink-0 snap-center object-cover object-[50%_28%]"
                     referrerPolicy="no-referrer"
                   />
                 ))}
@@ -314,7 +331,7 @@ export const ProfileDetailScreen: React.FC<ProfileDetailScreenProps> = ({
               const next = Math.round(el.scrollLeft / Math.max(el.clientWidth, 1));
               if (next !== lightboxIndex && next >= 0 && next < photos.length) setLightboxIndex(next);
             }}
-            className="min-h-0 flex-1 snap-x snap-mandatory overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            className="flex min-h-0 flex-1 snap-x snap-mandatory touch-pan-x overscroll-x-contain overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
             aria-label={`${profile.name}'s gallery`}
           >
             {photos.map((photo, index) => (
@@ -322,20 +339,46 @@ export const ProfileDetailScreen: React.FC<ProfileDetailScreenProps> = ({
                 key={`lb-${photo}-${index}`}
                 src={photo}
                 alt={`${profile.name}, photo ${index + 1}`}
-                className="h-full w-full shrink-0 snap-center object-contain"
+                className="h-full w-full flex-none basis-full shrink-0 snap-center object-contain"
                 referrerPolicy="no-referrer"
               />
             ))}
           </div>
           {photos.length > 1 && (
-            <div className="pointer-events-none flex items-center justify-center gap-1.5 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-2">
-              {photos.map((_, index) => (
-                <span
-                  key={`lb-dot-${index}`}
-                  className={`h-1.5 w-1.5 rounded-full transition-all ${index === lightboxIndex ? 'bg-white' : 'bg-white/30'}`}
-                />
-              ))}
-            </div>
+            <>
+              <button
+                type="button"
+                onClick={() => goToLightbox(lightboxIndex - 1)}
+                disabled={lightboxIndex <= 0}
+                aria-label="Previous photo"
+                className="absolute left-2 top-1/2 z-10 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-white/15 bg-black/45 text-white backdrop-blur-md transition-colors hover:bg-black/70 disabled:opacity-25"
+              >
+                <ChevronLeft className="h-5 w-5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => goToLightbox(lightboxIndex + 1)}
+                disabled={lightboxIndex >= photos.length - 1}
+                aria-label="Next photo"
+                className="absolute right-2 top-1/2 z-10 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-white/15 bg-black/45 text-white backdrop-blur-md transition-colors hover:bg-black/70 disabled:opacity-25"
+              >
+                <ChevronRight className="h-5 w-5" />
+              </button>
+              <div className="pointer-events-none flex items-center justify-center gap-1.5 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-2">
+                {photos.map((_, index) => (
+                  <button
+                    key={`lb-dot-${index}`}
+                    type="button"
+                    onClick={() => goToLightbox(index)}
+                    aria-label={`Photo ${index + 1}`}
+                    aria-current={index === lightboxIndex ? 'true' : undefined}
+                    className="pointer-events-auto flex h-5 w-5 items-center justify-center"
+                  >
+                    <span className={`h-1.5 w-1.5 rounded-full transition-all ${index === lightboxIndex ? 'bg-white' : 'bg-white/30'}`} />
+                  </button>
+                ))}
+              </div>
+            </>
           )}
         </div>
       )}

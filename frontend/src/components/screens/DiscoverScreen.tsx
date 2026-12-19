@@ -9,7 +9,8 @@ import {
   Coins,
   Maximize2,
   ArrowLeft,
-  ArrowRight
+  ArrowRight,
+  Loader2
 } from 'lucide-react';
 import { UserProfile } from '../../types';
 import { VerifiedMark } from '../common/VerifiedMark';
@@ -28,6 +29,8 @@ interface DiscoverScreenProps {
   credits?: number;
   /** Notification bell, owned by the shell. */
   headerAction?: React.ReactNode;
+  /** True while the deck is being fetched or refreshed. */
+  loading?: boolean;
   /** First-run teaching overlay: how the deck works. */
   showSwipeHint?: boolean;
   onDismissSwipeHint?: () => void;
@@ -36,7 +39,7 @@ interface DiscoverScreenProps {
   onOpenProfile: (profile: UserProfile) => void;
   onOpenFilter: () => void;
   onOpenStore: () => void;
-  onResetDeck: () => void;
+  onResetDeck: () => void | Promise<void>;
 }
 
 export const DiscoverScreen: React.FC<DiscoverScreenProps> = ({
@@ -44,6 +47,7 @@ export const DiscoverScreen: React.FC<DiscoverScreenProps> = ({
   nextProfile,
   credits,
   headerAction,
+  loading = false,
   showSwipeHint,
   onDismissSwipeHint,
   onSwipeLeft,
@@ -56,34 +60,21 @@ export const DiscoverScreen: React.FC<DiscoverScreenProps> = ({
   const reduceMotion = useReducedMotion();
   const [exitDirection, setExitDirection] = useState<'left' | 'right' | null>(null);
   const [currentPhotoIndex, setCurrentPhotoIndex] = useState(0);
-  const [headerHidden, setHeaderHidden] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
 
   useEffect(() => {
     setCurrentPhotoIndex(0);
   }, [currentProfile?.id]);
 
-  // The Discover bar hides while the member is reading the deck and returns on
-  // an upward scroll, so credits and filters stay one gesture away without
-  // eating the top of every card.
-  useEffect(() => {
-    let last = window.scrollY;
-    let ticking = false;
-    const onScroll = () => {
-      if (ticking) return;
-      ticking = true;
-      window.requestAnimationFrame(() => {
-        const current = window.scrollY;
-        const delta = current - last;
-        if (current < 24) setHeaderHidden(false);
-        else if (delta > 3) setHeaderHidden(true);
-        else if (delta < -3) setHeaderHidden(false);
-        last = current;
-        ticking = false;
-      });
-    };
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
+  const refreshDeck = async () => {
+    if (refreshing) return;
+    setRefreshing(true);
+    try {
+      await onResetDeck();
+    } finally {
+      setRefreshing(false);
+    }
+  };
 
   const x = useMotionValue(0);
   const y = useMotionValue(0);
@@ -201,15 +192,11 @@ export const DiscoverScreen: React.FC<DiscoverScreenProps> = ({
   const hobbies = currentProfile ? interestChips(currentProfile, 3) : [];
 
   return (
-    <div className="flex w-full select-none flex-col">
-      {/* Top bar: credits live here, not in the dock. Slides away while the
-          deck is being read and returns on a scroll up. */}
-      <motion.div
-        initial={false}
-        animate={{ y: headerHidden ? -72 : 0, opacity: headerHidden ? 0 : 1 }}
-        transition={{ type: 'spring', stiffness: 420, damping: 36 }}
-        className={`mb-2.5 flex items-center justify-between ${headerHidden ? 'pointer-events-none' : ''}`}
-        aria-hidden={headerHidden}
+    <div className="flex h-full min-h-0 w-full flex-1 select-none flex-col">
+      {/* Top bar: credits live here, not in the dock. It stays visible because
+          the deck itself fits the viewport and never scrolls the page. */}
+      <div
+        className="mb-2.5 flex shrink-0 items-center justify-between"
         data-discover-header
       >
         <h1 className="t-title">Swipe</h1>
@@ -235,12 +222,12 @@ export const DiscoverScreen: React.FC<DiscoverScreenProps> = ({
           </button>
           {headerAction}
         </div>
-      </motion.div>
+      </div>
 
       {/* Stage — takes every pixel the header, actions and dock leave over, so
-          the card is as bold as the device allows. */}
+          the card is as bold as the device allows without page scrolling. */}
       <div
-        className="relative h-[clamp(20rem,calc(100dvh-14.75rem),46rem)] w-full"
+        className="relative min-h-0 w-full flex-1"
         onPointerDownCapture={onPointerDownCapture}
         onPointerMoveCapture={onPointerMoveCapture}
       >
@@ -394,6 +381,23 @@ export const DiscoverScreen: React.FC<DiscoverScreenProps> = ({
                 )}
               </div>
             </motion.div>
+          ) : loading ? (
+            <motion.div
+              initial={{ opacity: 0, scale: 0.97 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ duration: 0.25 }}
+              className="absolute inset-0 flex flex-col items-center justify-center rounded-[1.75rem] border border-line bg-surface px-8 text-center"
+              role="status"
+              aria-live="polite"
+            >
+              <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-brand-tint">
+                <Loader2 className="h-7 w-7 animate-spin text-brand" />
+              </div>
+              <h3 className="font-['Cormorant_Garamond',serif] text-2xl font-semibold">Finding profiles</h3>
+              <p className="mt-2 max-w-[16rem] text-sm leading-relaxed text-ink-soft">
+                Matching people to your preferences. This only takes a moment.
+              </p>
+            </motion.div>
           ) : (
             <motion.div
               initial={{ opacity: 0, scale: 0.97 }}
@@ -408,9 +412,14 @@ export const DiscoverScreen: React.FC<DiscoverScreenProps> = ({
               <p className="mt-2 mb-6 max-w-[16rem] text-sm leading-relaxed text-ink-soft">
                 You've seen everyone matching your preferences. Check back soon, or widen your filters.
               </p>
-              <button type="button" onClick={onResetDeck} className="btn btn-primary btn-sm">
-                <RotateCcw className="h-4 w-4" />
-                Refresh
+              <button
+                type="button"
+                onClick={() => void refreshDeck()}
+                disabled={refreshing}
+                className="btn btn-primary btn-sm disabled:opacity-60"
+              >
+                <RotateCcw className={`h-4 w-4 ${refreshing ? 'animate-spin' : ''}`} />
+                {refreshing ? 'Refreshing...' : 'Refresh'}
               </button>
             </motion.div>
         )}
@@ -474,7 +483,7 @@ export const DiscoverScreen: React.FC<DiscoverScreenProps> = ({
       </div>
 
       {/* Actions */}
-      <div className="flex items-center justify-center gap-[1.1rem] pt-4">
+      <div className="flex shrink-0 items-center justify-center gap-[1.1rem] pb-1 pt-3">
         <button
           type="button"
           onClick={() => settleDeck('left')}

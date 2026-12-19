@@ -1,17 +1,21 @@
-import React from 'react';
-import { Coins, X, Zap } from 'lucide-react';
+import React, { useState } from 'react';
+import { Coins, RefreshCw, X, Zap } from 'lucide-react';
 import { CreditPack } from '../../types';
-import { packChargeNote, packPriceLabel } from '../../lib/money';
+import { internationalPricingNote, packChargeNote, packPriceLabel } from '../../lib/money';
 
 interface SubscriptionPlansScreenProps {
   credits: number;
   packs: CreditPack[];
+  /** Member's ISO-2 country; non-NG members see USD at the capped rate. */
+  countryCode?: string;
   /** Retained for compatibility; free chat was retired when packs went global. */
   freeChat?: boolean;
   /** Every country can pay now: international cards settle in naira. */
   creditRegionSupported?: boolean;
   /** Credits granted at the next daily reset. */
   dailyCreditAllowance?: number;
+  /** Reloads live pack pricing from entitlements. */
+  onRefreshPacks?: () => Promise<void> | void;
   onSelectPack: (packId: string) => void;
   onBoost: () => void;
   onClose: () => void;
@@ -31,14 +35,28 @@ const FALLBACK_PACKS: CreditPack[] = [
 export const SubscriptionPlansScreen: React.FC<SubscriptionPlansScreenProps> = ({
   credits,
   packs,
+  countryCode,
   freeChat = false,
   creditRegionSupported = true,
   dailyCreditAllowance = 1,
+  onRefreshPacks,
   onSelectPack,
   onBoost,
   onClose
 }) => {
+  const [refreshing, setRefreshing] = useState(false);
   const visiblePacks = packs.length ? packs : FALLBACK_PACKS;
+  const pricingNote = internationalPricingNote(countryCode);
+
+  const refreshPacks = async () => {
+    if (!onRefreshPacks || refreshing) return;
+    setRefreshing(true);
+    try {
+      await onRefreshPacks();
+    } finally {
+      setRefreshing(false);
+    }
+  };
 
   return (
     <div className="w-full max-w-[430px] mx-auto bg-[#F7F5F0] text-[#1A1816] flex flex-col p-4 md:p-6 font-['Plus_Jakarta_Sans',sans-serif] overflow-y-auto">
@@ -49,6 +67,18 @@ export const SubscriptionPlansScreen: React.FC<SubscriptionPlansScreenProps> = (
           <p className="text-xs md:text-sm text-[#6B665F] mt-1">Keep your conversations going.</p>
         </div>
         <div className="flex items-center gap-2">
+          {onRefreshPacks && (
+            <button
+              type="button"
+              onClick={() => void refreshPacks()}
+              disabled={refreshing}
+              className="p-2 rounded-full hover:bg-[#EFEAE2] text-[#6B665F] hover:text-[#1A1816] transition-colors disabled:opacity-50"
+              aria-label="Refresh credit packs"
+              title="Refresh credit packs"
+            >
+              <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} />
+            </button>
+          )}
           <span className="inline-flex items-center gap-1.5 text-xs font-semibold font-['Space_Mono',monospace] text-[#B85A3C] bg-[#F5EAE5] px-3.5 py-1.5 rounded-full border border-[#E8D5CD]">
             <Coins className="w-3.5 h-3.5" />{credits}
           </span>
@@ -62,6 +92,12 @@ export const SubscriptionPlansScreen: React.FC<SubscriptionPlansScreenProps> = (
           </button>
         </div>
       </div>
+
+      {pricingNote && (
+        <p className="mb-4 rounded-xl border border-[#E8D5CD] bg-[#F5EAE5] px-3 py-2 text-center text-[0.7rem] font-medium leading-relaxed text-[#8A4B32]">
+          {pricingNote}
+        </p>
+      )}
 
       <>
           {/* Boost */}
@@ -101,10 +137,10 @@ export const SubscriptionPlansScreen: React.FC<SubscriptionPlansScreenProps> = (
                     <p className="text-xs text-[#6B665F]">{pack.tagline}</p>
                   </div>
                   <div className="text-right shrink-0">
-                    <p className="font-['Space_Mono',monospace] text-lg font-semibold text-[#B85A3C]">{packPriceLabel(pack)}</p>
+                    <p className="font-['Space_Mono',monospace] text-lg font-semibold text-[#B85A3C]">{packPriceLabel(pack, countryCode)}</p>
                     <p className="text-[0.7rem] text-[#9C958D]">{pack.credits} credits</p>
-                    {packChargeNote(pack) && (
-                      <p className="text-[0.65rem] text-[#9C958D]">≈ {packChargeNote(pack)}</p>
+                    {packChargeNote(pack, countryCode) && (
+                      <p className="text-[0.65rem] text-[#9C958D]">{packChargeNote(pack, countryCode)}</p>
                     )}
                   </div>
                 </div>
@@ -121,7 +157,7 @@ export const SubscriptionPlansScreen: React.FC<SubscriptionPlansScreenProps> = (
                   onClick={() => onSelectPack(pack.id)}
                   className="w-full py-2.5 rounded-full bg-[#B85A3C] hover:bg-[#A04E33] text-white text-xs font-semibold tracking-wide transition-colors"
                 >
-                  Get {pack.credits} credits — {packPriceLabel(pack)}
+                  Get {pack.credits} credits — {packPriceLabel(pack, countryCode)}
                 </button>
               </article>
             ))}
